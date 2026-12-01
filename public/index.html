@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ALL-IN-ONE TOOLS — BoldKit Neubrutalism API Workbench</title>
+  <title>ALL-IN-ONE TOOLS — BoldKit Neubrutalism</title>
   <style>
     :root {
       --bg-cream: #FFFDF5;
@@ -15,13 +15,10 @@
       --blue-soft: #DBEAFE;
       --orange: #FF6B35;
       --orange-soft: #FFEDD5;
-      --green: #2EC4B6;
-      --red: #EF4444;
       --border: 3px solid #111111;
       --border-thin: 2px solid #111111;
       --shadow: 5px 5px 0px #111111;
       --shadow-sm: 3px 3px 0px #111111;
-      --shadow-lg: 8px 8px 0px #111111;
       --radius: 8px;
     }
 
@@ -37,7 +34,7 @@
       min-height: 100vh;
     }
 
-    code, pre, .mono {
+    code, .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     }
 
@@ -79,12 +76,6 @@
       text-transform: uppercase;
     }
 
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
     .status-pill {
       background: var(--bg-paper);
       border: var(--border-thin);
@@ -120,7 +111,7 @@
       color: var(--ink);
       box-shadow: var(--shadow-sm);
       cursor: pointer;
-      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -146,7 +137,6 @@
     .btn-yellow { background: var(--yellow); }
     .btn-blue { background: var(--blue); color: #FFFFFF; }
     .btn-orange { background: var(--orange); color: #111111; }
-    .btn-dark { background: var(--ink); color: var(--yellow); }
     .btn-sm { padding: 6px 11px; font-size: 12px; border-width: 2px; }
 
     .mobile-menu-btn { display: none; }
@@ -154,7 +144,7 @@
     /* SHELL LAYOUT */
     .layout {
       display: grid;
-      grid-template-columns: 290px 1fr;
+      grid-template-columns: 280px 1fr;
       min-height: calc(100vh - 63px);
     }
 
@@ -187,13 +177,12 @@
       padding: 10px 12px;
       font-family: inherit;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13.5px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 8px;
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
     }
 
     .nav-btn:hover { background: var(--yellow); }
@@ -262,15 +251,14 @@
     .method-get { background: var(--yellow); color: var(--ink); }
     .method-post { background: var(--orange); color: var(--ink); }
 
-    /* MAIN CONTENT */
+    /* MAIN */
     .main {
       padding: 24px;
-      max-width: 1280px;
+      max-width: 1260px;
       width: 100%;
       margin: 0 auto;
     }
 
-    /* SEARCH & FILTER BAR */
     .search-banner {
       background: var(--bg-paper);
       border: var(--border);
@@ -287,9 +275,6 @@
 
     .search-input-wrap {
       flex: 1 1 280px;
-      position: relative;
-      display: flex;
-      align-items: center;
     }
 
     .input, .select, .textarea {
@@ -311,13 +296,10 @@
     }
 
     .textarea {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 13px;
       min-height: 120px;
       resize: vertical;
     }
 
-    /* STATS GRID */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -342,7 +324,6 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      opacity: 0.9;
     }
 
     .stat-value {
@@ -352,7 +333,6 @@
       line-height: 1.1;
     }
 
-    /* CATEGORY PILLS */
     .category-bar {
       display: flex;
       flex-wrap: wrap;
@@ -377,10 +357,9 @@
       box-shadow: 1px 1px 0px var(--ink);
     }
 
-    /* TOOLS GRID */
     .tools-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
       gap: 18px;
     }
 
@@ -394,7 +373,6 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 14px;
-      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }
 
     .tool-card:hover {
@@ -432,18 +410,7 @@
       margin: 0;
     }
 
-    .endpoint-line {
-      background: var(--bg-muted);
-      border: 2px solid var(--ink);
-      border-radius: 6px;
-      padding: 7px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-
-    /* TOOL DETAIL WORKSPACE */
+    /* WORKSPACE */
     .workspace-header {
       background: var(--bg-paper);
       border: var(--border);
@@ -455,7 +422,7 @@
 
     .workspace-grid {
       display: grid;
-      grid-template-columns: 1fr 1.15fr;
+      grid-template-columns: 1fr 1.2fr;
       gap: 20px;
       align-items: start;
     }
@@ -521,19 +488,11 @@
     .mode-switch {
       display: flex;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    /* VIEWER TABS */
-    .viewer-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-    .tab-btn {
-      padding: 7px 12px;
+    .mode-btn {
+      padding: 6px 12px;
       border: 2px solid var(--ink);
       border-radius: 6px;
       background: var(--bg-cream);
@@ -542,23 +501,9 @@
       cursor: pointer;
     }
 
-    .tab-btn.active {
+    .mode-btn.active {
       background: var(--ink);
       color: var(--yellow);
-    }
-
-    .json-box {
-      background: #141414;
-      color: #F8FAFC;
-      border: var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      font-size: 12.5px;
-      line-height: 1.5;
-      max-height: 520px;
-      overflow: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
     }
 
     .alert-box {
@@ -572,7 +517,6 @@
     .alert-error { background: #FEE2E2; color: #7F1D1D; }
     .alert-info { background: var(--blue-soft); color: var(--ink); }
 
-    /* RICH RESULT CARDS */
     .result-cards {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -651,6 +595,19 @@
       width: 32%;
     }
 
+    .text-output-box {
+      background: var(--bg-cream);
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-height: 340px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     .loader {
       display: inline-block;
       width: 16px;
@@ -692,21 +649,19 @@
   <header class="topbar">
     <div class="brand">
       <button class="btn btn-sm mobile-menu-btn" id="mobileMenuBtn" type="button">☰ MENU</button>
-      <span class="brand-badge">BOLDKIT // API</span>
+      <span class="brand-badge">BOLDKIT</span>
       <h1 class="brand-title">ALL-IN-ONE TOOLS</h1>
     </div>
-    <div class="topbar-actions">
-      <div class="status-pill" id="serverStatusPill">
-        <span class="status-dot" id="serverStatusDot"></span>
-        <span id="serverStatusText">CHECKING API...</span>
-      </div>
+    <div class="status-pill" id="serverStatusPill">
+      <span class="status-dot" id="serverStatusDot"></span>
+      <span id="serverStatusText">MEMERIKSA LAYANAN...</span>
     </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <div>
-        <div class="sidebar-section-title">Navigasi Utama</div>
+        <div class="sidebar-section-title">Menu Utama</div>
         <button class="nav-btn active" id="navDashboardBtn" type="button">
           <span>⚡ Dashboard Tools</span>
           <span class="count-chip" id="totalToolsChip">0</span>
@@ -714,12 +669,12 @@
       </div>
 
       <div>
-        <div class="sidebar-section-title">Kategori Endpoint</div>
+        <div class="sidebar-section-title">Kategori</div>
         <div id="sidebarCategoryList"></div>
       </div>
 
       <div>
-        <div class="sidebar-section-title">Akses Cepat Endpoint</div>
+        <div class="sidebar-section-title">Daftar Tools</div>
         <div class="sidebar-tool-list" id="sidebarToolList"></div>
       </div>
     </aside>
@@ -733,10 +688,10 @@
               type="text"
               id="searchToolsInput"
               class="input"
-              placeholder="Cari tools berdasarkan nama, endpoint (/api/...), atau fungsi..."
+              placeholder="Cari tools berdasarkan nama atau kegunaan..."
             />
           </div>
-          <button class="btn btn-yellow" id="clearFilterBtn" type="button">Reset Filter</button>
+          <button class="btn btn-yellow" id="clearFilterBtn" type="button">Reset</button>
         </div>
 
         <div class="stats-grid" id="statsGrid"></div>
@@ -748,31 +703,30 @@
       <section id="detailView" class="hidden">
         <div class="workspace-header">
           <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
-            <button class="btn btn-sm" id="backToDashboardBtn" type="button">← Kembali ke Dashboard</button>
+            <button class="btn btn-sm" id="backToDashboardBtn" type="button">← Kembali</button>
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="cat-tag" id="detailCategoryTag">CATEGORY</span>
+              <span class="cat-tag" id="detailCategoryTag">KATEGORI</span>
               <span class="method-badge method-get" id="detailMethodBadge">GET</span>
             </div>
           </div>
-          <h2 id="detailTitle" style="margin:0 0 6px; font-size:26px;">Tool Title</h2>
-          <p id="detailDescription" style="margin:0 0 12px; font-size:14.5px; color:#222;">Deskripsi endpoint</p>
-          <div class="endpoint-line mono" id="detailEndpointUrl">/api/...</div>
+          <h2 id="detailTitle" style="margin:0 0 6px; font-size:26px;">Judul Tool</h2>
+          <p id="detailDescription" style="margin:0; font-size:14.5px; color:#222;">Deskripsi tool</p>
         </div>
 
         <div class="workspace-grid">
           <div class="panel">
             <div class="panel-header">
-              <span>⚙ Parameter Input</span>
-              <span class="mono" style="font-size:12px;" id="paramCountLabel">0 param</span>
+              <span>⚙ Input Tool</span>
+              <span class="mono" style="font-size:12px;" id="paramCountLabel">0 input</span>
             </div>
             <div class="panel-body">
               <form id="dynamicToolForm">
                 <div id="dynamicFieldsContainer"></div>
                 <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:18px;">
                   <button type="submit" class="btn btn-blue" id="executeBtn" style="flex:1;">
-                    ▶ Execute API
+                    ▶ Jalankan Tool
                   </button>
-                  <button type="button" class="btn" id="resetFormBtn">Reset</button>
+                  <button type="button" class="btn" id="resetFormBtn">Bersihkan</button>
                 </div>
               </form>
             </div>
@@ -780,23 +734,20 @@
 
           <div class="panel">
             <div class="panel-header orange">
-              <span>📦 Output & Response Viewer</span>
-              <span class="mono" style="font-size:12px;" id="responseMetaLabel">READY</span>
+              <span>📦 Hasil Keluaran</span>
+              <span class="mono" style="font-size:12px;" id="responseMetaLabel">SIAP</span>
             </div>
             <div class="panel-body">
               <div id="statusAlert" class="alert-box alert-info">
-                Isi parameter lalu tekan <strong>Execute API</strong> untuk menjalankan endpoint asli.
+                Masukkan data lalu klik <strong>Jalankan Tool</strong> untuk melihat hasil.
               </div>
 
-              <div class="viewer-tabs" id="viewerTabs">
-                <button type="button" class="tab-btn active" data-tab="visual">Visual Result</button>
-                <button type="button" class="tab-btn" data-tab="json">JSON / Raw Response</button>
-                <button type="button" class="btn btn-sm btn-yellow" id="copyResponseBtn" style="margin-left:auto;">Copy Output</button>
-                <a class="btn btn-sm btn-orange hidden" id="downloadOutputBtn" download="output">Download File</a>
+              <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center;">
+                <button type="button" class="btn btn-sm btn-yellow" id="copyResultBtn" style="margin-left:auto;">Salin Hasil</button>
+                <a class="btn btn-sm btn-orange hidden" id="downloadOutputBtn" download="hasil">Unduh File</a>
               </div>
 
               <div id="visualResultContainer"></div>
-              <pre id="jsonResultContainer" class="json-box hidden">{}</pre>
             </div>
           </div>
         </div>
@@ -812,27 +763,10 @@
         category: 'Pinterest Tools',
         method: 'GET',
         endpoint: '/api/pinterest/search',
-        responseType: 'json',
-        description: 'Mencari pin Pinterest berdasarkan kata kunci dan mengembalikan URL gambar resolusi asli (orig & 736x).',
+        description: 'Cari pin gambar di Pinterest berdasarkan kata kunci dan ambil resolusi penuh.',
         params: [
-          {
-            name: 'q',
-            label: 'Kata Kunci Pencarian (q)',
-            type: 'text',
-            required: true,
-            placeholder: 'Masukkan kata kunci pencarian...',
-            hint: 'Query parameter ?q= wajib diisi.'
-          },
-          {
-            name: 'limit',
-            label: 'Batas Hasil (limit)',
-            type: 'number',
-            required: false,
-            defaultValue: 20,
-            min: 1,
-            max: 50,
-            hint: 'Opsional. Default di server: 20.'
-          }
+          { name: 'q', label: 'Kata Kunci Pencarian', type: 'text', required: true, placeholder: 'Masukkan kata kunci...' },
+          { name: 'limit', label: 'Jumlah Hasil', type: 'number', required: false, defaultValue: 20, min: 1, max: 50 }
         ]
       },
       {
@@ -841,17 +775,9 @@
         category: 'Pinterest Tools',
         method: 'GET',
         endpoint: '/api/pinterest/download',
-        responseType: 'json',
-        description: 'Mengekstrak tautan unduhan langsung untuk video MP4 (720p) maupun gambar resolusi original dari URL Pin.',
+        description: 'Unduh video MP4 atau gambar resolusi asli dari tautan Pinterest.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Pin Pinterest (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://www.pinterest.com/pin/...',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Tautan Pin Pinterest', type: 'url', required: true, placeholder: 'https://www.pinterest.com/pin/...' }
         ]
       },
       {
@@ -860,27 +786,10 @@
         category: 'YouTube Tools',
         method: 'GET',
         endpoint: '/api/youtube/search',
-        responseType: 'json',
-        description: 'Mencari video YouTube beserta informasi durasi, jumlah tayangan, channel, thumbnail, dan URL video.',
+        description: 'Cari video di YouTube beserta durasi, channel, dan thumbnail.',
         params: [
-          {
-            name: 'q',
-            label: 'Kata Kunci Video (q)',
-            type: 'text',
-            required: true,
-            placeholder: 'Masukkan judul atau kata kunci video...',
-            hint: 'Query parameter ?q= wajib diisi.'
-          },
-          {
-            name: 'limit',
-            label: 'Batas Hasil (limit)',
-            type: 'number',
-            required: false,
-            defaultValue: 10,
-            min: 1,
-            max: 30,
-            hint: 'Opsional. Default di server: 10.'
-          }
+          { name: 'q', label: 'Judul atau Kata Kunci Video', type: 'text', required: true, placeholder: 'Masukkan judul video...' },
+          { name: 'limit', label: 'Jumlah Hasil', type: 'number', required: false, defaultValue: 10, min: 1, max: 30 }
         ]
       },
       {
@@ -889,17 +798,9 @@
         category: 'YouTube Tools',
         method: 'GET',
         endpoint: '/api/youtube/download',
-        responseType: 'json',
-        description: 'Mengambil metadata video dan daftar seluruh format stream audio/video beserta URL unduhannya.',
+        description: 'Ambil daftar format video dan audio dari tautan YouTube.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Video YouTube (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://www.youtube.com/watch?v=...',
-            hint: 'Harus berupa URL YouTube yang valid.'
-          }
+          { name: 'url', label: 'Tautan Video YouTube', type: 'url', required: true, placeholder: 'https://www.youtube.com/watch?v=...' }
         ]
       },
       {
@@ -908,17 +809,9 @@
         category: 'Alight Motion & Vector',
         method: 'GET',
         endpoint: '/api/alightmotion/preset',
-        responseType: 'json',
-        description: 'Mengurai tautan share Alight Motion untuk mendapatkan judul, deskripsi, thumbnail, project_id, dan deep link.',
+        description: 'Baca informasi preset Alight Motion, thumbnail, dan tautan proyek.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Share Alight Motion (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://alight.link/...',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Tautan Preset Alight Motion', type: 'url', required: true, placeholder: 'https://alight.link/...' }
         ]
       },
       {
@@ -927,37 +820,11 @@
         category: 'Alight Motion & Vector',
         method: 'POST',
         endpoint: '/api/convert/image-to-svg',
-        responseType: 'json',
-        description: 'Melakukan tracing gambar raster (JPG/PNG/WebP) menjadi kode vektor SVG bersih menggunakan Sharp + Potrace.',
+        description: 'Ubah gambar JPG atau PNG menjadi bentuk vektor SVG.',
         params: [
-          {
-            name: 'image',
-            altUrlName: 'image_url',
-            label: 'Sumber Gambar (File Upload / URL)',
-            type: 'file_or_url',
-            accept: 'image/*',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Pilih file gambar (field "image") atau masukkan URL gambar (field "image_url").'
-          },
-          {
-            name: 'color',
-            label: 'Warna Vector (color)',
-            type: 'color',
-            required: false,
-            defaultValue: '#000000',
-            hint: 'Warna hex isi path SVG. Default: #000000.'
-          },
-          {
-            name: 'threshold',
-            label: 'Threshold Tracing (threshold)',
-            type: 'number',
-            required: false,
-            defaultValue: 128,
-            min: 0,
-            max: 255,
-            hint: 'Ambang batas hitam-putih (0–255). Default: 128.'
-          }
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
+          { name: 'color', label: 'Warna Vektor', type: 'color', required: false, defaultValue: '#000000' },
+          { name: 'threshold', label: 'Sensitivitas Tracing', type: 'number', required: false, defaultValue: 128, min: 0, max: 255 }
         ]
       },
       {
@@ -966,28 +833,10 @@
         category: 'Alight Motion & Vector',
         method: 'POST',
         endpoint: '/api/convert/svg-to-am-xml',
-        responseType: 'json',
-        description: 'Mengonversi elemen <path>, <rect>, <circle>, dan <polygon> SVG menjadi struktur XML <scene> Alight Motion.',
+        description: 'Konversi bentuk SVG menjadi file XML preset untuk Alight Motion.',
         params: [
-          {
-            name: 'svg_file',
-            altTextName: 'svg',
-            label: 'Input SVG (Upload .svg / Paste Kode SVG)',
-            type: 'file_or_textarea',
-            accept: '.svg,image/svg+xml',
-            required: true,
-            placeholder: '<svg width="100" height="100">...</svg>',
-            hint: 'Upload file .svg (field "svg_file") atau tempel markup XML SVG (field "svg").'
-          },
-          {
-            name: 'title',
-            label: 'Judul Project XML (title)',
-            type: 'text',
-            required: false,
-            defaultValue: 'SVG_Vector_Import',
-            placeholder: 'SVG_Vector_Import',
-            hint: 'Nama atribut title pada tag <scene> Alight Motion.'
-          }
+          { name: 'svg_file', altTextName: 'svg', label: 'Sumber SVG (Kode atau File .SVG)', type: 'file_or_textarea', accept: '.svg,image/svg+xml', required: true, placeholder: '<svg width="100" height="100">...</svg>' },
+          { name: 'title', label: 'Nama Proyek', type: 'text', required: false, defaultValue: 'SVG_Vector_Import', placeholder: 'Nama proyek' }
         ]
       },
       {
@@ -996,65 +845,23 @@
         category: 'Alight Motion & Vector',
         method: 'POST',
         endpoint: '/api/convert/image-to-am-xml',
-        responseType: 'json',
-        description: 'Pipeline langsung dari gambar raster JPG/PNG menjadi vektor SVG lalu dikonversi ke file XML Alight Motion.',
+        description: 'Ubah gambar JPG/PNG langsung menjadi file XML preset Alight Motion.',
         params: [
-          {
-            name: 'image',
-            altUrlName: 'image_url',
-            label: 'Sumber Gambar (File Upload / URL)',
-            type: 'file_or_url',
-            accept: 'image/*',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
-          },
-          {
-            name: 'title',
-            label: 'Judul Preset XML (title)',
-            type: 'text',
-            required: false,
-            defaultValue: 'Image_To_AM_Preset',
-            placeholder: 'Image_To_AM_Preset',
-            hint: 'Nama project di dalam XML Alight Motion.'
-          },
-          {
-            name: 'color',
-            label: 'Warna Shape (color)',
-            type: 'color',
-            required: false,
-            defaultValue: '#ffffff',
-            hint: 'Warna hex shape di Alight Motion. Default: #ffffff.'
-          },
-          {
-            name: 'threshold',
-            label: 'Threshold Tracing (threshold)',
-            type: 'number',
-            required: false,
-            defaultValue: 128,
-            min: 0,
-            max: 255,
-            hint: 'Ambang batas kontras tracing (0–255). Default: 128.'
-          }
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
+          { name: 'title', label: 'Nama Proyek', type: 'text', required: false, defaultValue: 'Image_To_AM_Preset', placeholder: 'Nama proyek' },
+          { name: 'color', label: 'Warna Layer', type: 'color', required: false, defaultValue: '#ffffff' },
+          { name: 'threshold', label: 'Sensitivitas Tracing', type: 'number', required: false, defaultValue: 128, min: 0, max: 255 }
         ]
       },
       {
         id: 'tools-unshorten',
-        name: 'Shortlink Resolver / Unshorten',
+        name: 'Shortlink Resolver',
         category: 'Web & Image Utilities',
         method: 'GET',
         endpoint: '/api/tools/unshorten',
-        responseType: 'json',
-        description: 'Menelusuri tautan pendek (shortlink) dan rantai HTTP redirect untuk menemukan URL tujuan akhir yang sebenarnya.',
+        description: 'Buka tautan pendek untuk melihat alamat tujuan aslinya.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Shortlink (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Tautan Pendek', type: 'url', required: true, placeholder: 'https://...' }
         ]
       },
       {
@@ -1063,108 +870,65 @@
         category: 'Web & Image Utilities',
         method: 'POST',
         endpoint: '/api/tools/upscale',
-        responseType: 'blob_image',
-        description: 'Memperbesar resolusi gambar hingga 4x lipat menggunakan interpolasi Lanczos3 dan sharpening filter.',
+        description: 'Perbesar resolusi gambar hingga 4 kali dengan penajaman detail.',
         params: [
-          {
-            name: 'image',
-            altUrlName: 'image_url',
-            label: 'Sumber Gambar (File Upload / URL)',
-            type: 'file_or_url',
-            accept: 'image/*',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Upload gambar (field "image") atau kirim URL gambar (field "image_url").'
-          },
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
           {
             name: 'scale',
-            label: 'Faktor Pembesaran (scale)',
+            label: 'Skala Pembesaran',
             type: 'select',
             required: false,
             defaultValue: '2',
             options: [
-              { value: '2', label: '2x (Double Resolution)' },
-              { value: '3', label: '3x (Triple Resolution)' },
-              { value: '4', label: '4x (Max Resolution)' }
-            ],
-            hint: 'Server membatasi skala maksimal hingga 4x.'
+              { value: '2', label: '2x' },
+              { value: '3', label: '3x' },
+              { value: '4', label: '4x' }
+            ]
           }
         ]
       },
       {
         id: 'tiktok-download',
-        name: 'TikTok No-Watermark Downloader',
+        name: 'TikTok Downloader',
         category: 'TikTok Tools',
         method: 'GET',
         endpoint: '/api/tiktok/download',
-        responseType: 'json',
-        description: 'Mengunduh video TikTok tanpa watermark (HD & SD), audio MP3, serta slide foto beserta statistik video.',
+        description: 'Unduh video TikTok tanpa watermark atau ambil audio musiknya.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Video TikTok (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://www.tiktok.com/@user/video/... atau https://vt.tiktok.com/...',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Tautan Video TikTok', type: 'url', required: true, placeholder: 'https://www.tiktok.com/...' }
         ]
       },
       {
         id: 'tools-web-meta',
-        name: 'Web Metadata & OpenGraph Scraper',
+        name: 'Web Metadata Scraper',
         category: 'Web & Developer Scrapers',
         method: 'GET',
         endpoint: '/api/tools/web-meta',
-        responseType: 'json',
-        description: 'Mengekstrak title, meta description, OpenGraph image, Twitter Card, dan daftar tautan dari halaman web.',
+        description: 'Ambil judul, deskripsi, gambar pratinjau, dan tautan dari halaman web.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Website Target (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://github.com',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Alamat Website', type: 'url', required: true, placeholder: 'https://github.com' }
         ]
       },
       {
         id: 'tools-github-repo',
-        name: 'GitHub Repository Scraper',
+        name: 'GitHub Repository Info',
         category: 'Web & Developer Scrapers',
         method: 'GET',
         endpoint: '/api/tools/github-repo',
-        responseType: 'json',
-        description: 'Mengambil informasi repositori GitHub, jumlah star/fork, daftar file root, dan tautan unduh ZIP.',
+        description: 'Lihat informasi repositori GitHub, bintang, daftar file, dan unduh ZIP.',
         params: [
-          {
-            name: 'repo',
-            label: 'Owner/Repo atau URL GitHub (repo)',
-            type: 'text',
-            required: true,
-            placeholder: 'vsweet54/Find',
-            hint: 'Format owner/repo atau URL lengkap repositori GitHub.'
-          }
+          { name: 'repo', label: 'Repositori (owner/nama)', type: 'text', required: true, placeholder: 'vsweet54/Find' }
         ]
       },
       {
         id: 'tools-npm-info',
-        name: 'NPM Package Registry Scraper',
+        name: 'NPM Package Info',
         category: 'Web & Developer Scrapers',
         method: 'GET',
         endpoint: '/api/tools/npm-info',
-        responseType: 'json',
-        description: 'Mengambil versi terbaru, deskripsi, lisensi, daftar dependensi, dan tarball unduhan paket NPM.',
+        description: 'Cek versi terbaru, lisensi, dan dependensi paket Node.js di NPM.',
         params: [
-          {
-            name: 'pkg',
-            label: 'Nama Paket NPM (pkg)',
-            type: 'text',
-            required: true,
-            placeholder: 'express',
-            hint: 'Nama paket di registry.npmjs.org.'
-          }
+          { name: 'pkg', label: 'Nama Paket NPM', type: 'text', required: true, placeholder: 'express' }
         ]
       },
       {
@@ -1173,27 +937,10 @@
         category: 'Web & Image Utilities',
         method: 'GET',
         endpoint: '/api/tools/qrcode',
-        responseType: 'blob_image',
-        description: 'Membuat gambar QR Code PNG resolusi kustom (100px–1024px) dari teks atau URL secara instan.',
+        description: 'Buat gambar QR Code dari teks atau tautan secara instan.',
         params: [
-          {
-            name: 'text',
-            label: 'Teks atau URL (text)',
-            type: 'text',
-            required: true,
-            placeholder: 'https://github.com/vsweet54/Find',
-            hint: 'Isi data yang akan dikodekan menjadi QR Code.'
-          },
-          {
-            name: 'size',
-            label: 'Ukuran Piksel (size)',
-            type: 'number',
-            required: false,
-            defaultValue: 320,
-            min: 100,
-            max: 1024,
-            hint: 'Lebar gambar dalam piksel (100 - 1024).'
-          }
+          { name: 'text', label: 'Teks atau Tautan', type: 'text', required: true, placeholder: 'Masukkan teks atau URL...' },
+          { name: 'size', label: 'Ukuran (px)', type: 'number', required: false, defaultValue: 320, min: 100, max: 1024 }
         ]
       },
       {
@@ -1202,43 +949,23 @@
         category: 'Web & Image Utilities',
         method: 'POST',
         endpoint: '/api/tools/image-convert',
-        responseType: 'blob_image',
-        description: 'Mengonversi dan mengompresi gambar antar format WebP, PNG, JPEG, dan AVIF dengan pengaturan kualitas.',
+        description: 'Ubah format gambar menjadi WebP, PNG, JPEG, atau AVIF.',
         params: [
-          {
-            name: 'image',
-            altUrlName: 'image_url',
-            label: 'Sumber Gambar (File Upload / URL)',
-            type: 'file_or_url',
-            accept: 'image/*',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
-          },
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
           {
             name: 'format',
-            label: 'Format Output (format)',
+            label: 'Format Tujuan',
             type: 'select',
             required: false,
             defaultValue: 'webp',
             options: [
-              { value: 'webp', label: 'WebP (Modern & Ringan)' },
-              { value: 'png', label: 'PNG (Lossless)' },
-              { value: 'jpeg', label: 'JPEG (Kompresi Foto)' },
-              { value: 'avif', label: 'AVIF (Kompresi Tinggi)' }
-            ],
-            hint: 'Format target konversi gambar.'
+              { value: 'webp', label: 'WebP' },
+              { value: 'png', label: 'PNG' },
+              { value: 'jpeg', label: 'JPEG' },
+              { value: 'avif', label: 'AVIF' }
+            ]
           },
-          {
-            name: 'quality',
-            label: 'Kualitas Kompresi (quality)',
-            type: 'number',
-            required: false,
-            defaultValue: 85,
-            min: 10,
-            max: 100,
-            hint: 'Rentang kualitas 10 - 100. Default: 85.'
-          }
+          { name: 'quality', label: 'Kualitas (10-100)', type: 'number', required: false, defaultValue: 85, min: 10, max: 100 }
         ]
       },
       {
@@ -1247,272 +974,145 @@
         category: 'Network & Domain Tools',
         method: 'GET',
         endpoint: '/api/tools/dns-lookup',
-        responseType: 'json',
-        description: 'Mengecek catatan DNS lengkap (A, AAAA, MX, TXT, NS, dan CNAME) dari sebuah nama domain.',
+        description: 'Cek catatan DNS (A, AAAA, MX, TXT, NS, CNAME) dari domain.',
         params: [
-          {
-            name: 'domain',
-            label: 'Nama Domain (domain)',
-            type: 'text',
-            required: true,
-            placeholder: 'github.com',
-            hint: 'Masukkan nama domain tanpa http/https.'
-          }
+          { name: 'domain', label: 'Nama Domain', type: 'text', required: true, placeholder: 'github.com' }
         ]
       },
       {
         id: 'tools-ip-info',
-        name: 'IP Geolocation & ISP Lookup',
+        name: 'IP Address Lookup',
         category: 'Network & Domain Tools',
         method: 'GET',
         endpoint: '/api/tools/ip-info',
-        responseType: 'json',
-        description: 'Melacak negara, kota, koordinat, zona waktu, ASN, dan penyedia ISP dari alamat IPv4/IPv6.',
+        description: 'Cek lokasi negara, kota, koordinat, dan ISP dari alamat IP.',
         params: [
-          {
-            name: 'ip',
-            label: 'Alamat IP (ip)',
-            type: 'text',
-            required: false,
-            placeholder: '8.8.8.8 (kosongkan untuk IP server saat ini)',
-            hint: 'Opsional. Contoh: 8.8.8.8 atau 1.1.1.1.'
-          }
+          { name: 'ip', label: 'Alamat IP', type: 'text', required: false, placeholder: '8.8.8.8' }
         ]
       },
       {
         id: 'tools-http-headers',
-        name: 'HTTP Headers & Status Inspector',
+        name: 'HTTP Status & Headers',
         category: 'Network & Domain Tools',
         method: 'GET',
         endpoint: '/api/tools/http-headers',
-        responseType: 'json',
-        description: 'Memeriksa kode status HTTP, waktu respons server, URL redirect akhir, dan seluruh response headers.',
+        description: 'Periksa status HTTP, waktu respons, dan header dari sebuah URL.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Target (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://github.com',
-            hint: 'Query parameter ?url= wajib diisi.'
-          }
+          { name: 'url', label: 'Alamat URL', type: 'url', required: true, placeholder: 'https://github.com' }
         ]
       },
       {
         id: 'tools-currency',
-        name: 'Real-Time Currency Converter',
+        name: 'Currency Converter',
         category: 'Finance & Data Utilities',
         method: 'GET',
         endpoint: '/api/tools/currency',
-        responseType: 'json',
-        description: 'Mengonversi nilai tukar mata uang global secara real-time (USD, IDR, EUR, JPY, SGD, MYR, dll).',
+        description: 'Konversi nilai tukar mata uang antar negara secara langsung.',
         params: [
-          {
-            name: 'from',
-            label: 'Dari Mata Uang (from)',
-            type: 'text',
-            required: false,
-            defaultValue: 'USD',
-            placeholder: 'USD',
-            hint: 'Kode ISO 3 huruf (contoh: USD, EUR, SGD).'
-          },
-          {
-            name: 'to',
-            label: 'Ke Mata Uang (to)',
-            type: 'text',
-            required: false,
-            defaultValue: 'IDR',
-            placeholder: 'IDR',
-            hint: 'Kode ISO 3 huruf tujuan (contoh: IDR, JPY, MYR).'
-          },
-          {
-            name: 'amount',
-            label: 'Jumlah Nominal (amount)',
-            type: 'number',
-            required: false,
-            defaultValue: 1,
-            min: 0,
-            hint: 'Nominal uang yang akan dikonversi.'
-          }
+          { name: 'from', label: 'Mata Uang Asal', type: 'text', required: false, defaultValue: 'USD', placeholder: 'USD' },
+          { name: 'to', label: 'Mata Uang Tujuan', type: 'text', required: false, defaultValue: 'IDR', placeholder: 'IDR' },
+          { name: 'amount', label: 'Jumlah', type: 'number', required: false, defaultValue: 1, min: 0 }
         ]
       },
       {
         id: 'tools-image-inspect',
-        name: 'Image Color & Metadata Inspector',
+        name: 'Image Inspector',
         category: 'Web & Image Utilities',
         method: 'POST',
         endpoint: '/api/tools/image-inspect',
-        responseType: 'json',
-        description: 'Menganalisis dimensi piksel, format file, channel warna, transparansi alpha, dan warna dominan (HEX/RGB).',
+        description: 'Lihat ukuran piksel, format file, dan warna dominan pada gambar.',
         params: [
-          {
-            name: 'image',
-            altUrlName: 'image_url',
-            label: 'Sumber Gambar (File Upload / URL)',
-            type: 'file_or_url',
-            accept: 'image/*',
-            required: true,
-            placeholder: 'https://...',
-            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
-          }
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' }
         ]
       },
       {
         id: 'tools-whois',
-        name: 'Domain WHOIS / RDAP Lookup',
+        name: 'Domain WHOIS Lookup',
         category: 'Network & Domain Tools',
         method: 'GET',
         endpoint: '/api/tools/whois',
-        responseType: 'json',
-        description: 'Mengecek informasi registrasi domain resmi melalui protokol RDAP (tanggal daftar, kedaluwarsa, status, dan nameserver).',
+        description: 'Lihat tanggal registrasi, kedaluwarsa, status, dan nameserver domain.',
         params: [
-          {
-            name: 'domain',
-            label: 'Nama Domain (domain)',
-            type: 'text',
-            required: true,
-            placeholder: 'github.com',
-            hint: 'Query parameter ?domain= wajib diisi.'
-          }
+          { name: 'domain', label: 'Nama Domain', type: 'text', required: true, placeholder: 'github.com' }
         ]
       },
       {
         id: 'tools-pypi-info',
-        name: 'Python PyPI Package Scraper',
+        name: 'Python Package Info',
         category: 'Web & Developer Scrapers',
         method: 'GET',
         endpoint: '/api/tools/pypi-info',
-        responseType: 'json',
-        description: 'Mengambil versi terbaru, ringkasan, author, lisensi, dependensi, dan file rilis paket Python dari PyPI.',
+        description: 'Cek versi terbaru, ringkasan, dan file rilis paket Python di PyPI.',
         params: [
-          {
-            name: 'pkg',
-            label: 'Nama Paket Python (pkg)',
-            type: 'text',
-            required: true,
-            placeholder: 'requests',
-            hint: 'Nama paket di pypi.org.'
-          }
+          { name: 'pkg', label: 'Nama Paket Python', type: 'text', required: true, placeholder: 'requests' }
         ]
       },
       {
         id: 'tools-bmkg-gempa',
-        name: 'BMKG Gempa Terkini Indonesia',
+        name: 'BMKG Gempa Terkini',
         category: 'Public Data & Weather',
         method: 'GET',
         endpoint: '/api/tools/bmkg-gempa',
-        responseType: 'json',
-        description: 'Mengambil data gempa bumi terbaru dari BMKG Indonesia lengkap dengan magnitudo, kedalaman, wilayah, dan peta shakemap.',
+        description: 'Informasi gempa bumi terbaru di Indonesia beserta peta shakemap.',
         params: []
       },
       {
         id: 'tools-weather',
-        name: 'Global Weather Forecast (Open-Meteo)',
+        name: 'Weather Forecast',
         category: 'Public Data & Weather',
         method: 'GET',
         endpoint: '/api/tools/weather',
-        responseType: 'json',
-        description: 'Mengambil prakiraan cuaca saat ini (suhu, kecepatan angin, kode cuaca) berdasarkan koordinat lintang dan bujur.',
+        description: 'Cek suhu dan kondisi cuaca terkini berdasarkan koordinat lokasi.',
         params: [
-          {
-            name: 'lat',
-            label: 'Latitude / Lintang (lat)',
-            type: 'text',
-            required: false,
-            defaultValue: '-6.2',
-            placeholder: '-6.2',
-            hint: 'Default: -6.2 (Jakarta).'
-          },
-          {
-            name: 'lon',
-            label: 'Longitude / Bujur (lon)',
-            type: 'text',
-            required: false,
-            defaultValue: '106.8',
-            placeholder: '106.8',
-            hint: 'Default: 106.8 (Jakarta).'
-          }
+          { name: 'lat', label: 'Latitude', type: 'text', required: false, defaultValue: '-6.2', placeholder: '-6.2' },
+          { name: 'lon', label: 'Longitude', type: 'text', required: false, defaultValue: '106.8', placeholder: '106.8' }
         ]
       },
       {
         id: 'tools-crypto',
-        name: 'Crypto Price Ticker (CoinGecko)',
+        name: 'Crypto Price Checker',
         category: 'Finance & Data Utilities',
         method: 'GET',
         endpoint: '/api/tools/crypto',
-        responseType: 'json',
-        description: 'Mengecek harga aset kripto real-time dalam mata uang IDR, USD, atau lainnya beserta perubahan 24 jam.',
+        description: 'Cek harga aset kripto terkini dalam Rupiah atau mata uang lain.',
         params: [
-          {
-            name: 'ids',
-            label: 'ID Koin (ids)',
-            type: 'text',
-            required: false,
-            defaultValue: 'bitcoin,ethereum,solana',
-            placeholder: 'bitcoin,ethereum,solana',
-            hint: 'Pisahkan dengan tanda koma.'
-          },
-          {
-            name: 'vs',
-            label: 'Mata Uang Pembanding (vs)',
-            type: 'text',
-            required: false,
-            defaultValue: 'idr,usd',
-            placeholder: 'idr,usd',
-            hint: 'Contoh: idr,usd'
-          }
+          { name: 'ids', label: 'Nama Koin', type: 'text', required: false, defaultValue: 'bitcoin,ethereum,solana', placeholder: 'bitcoin,ethereum,solana' },
+          { name: 'vs', label: 'Mata Uang', type: 'text', required: false, defaultValue: 'idr,usd', placeholder: 'idr,usd' }
         ]
       },
       {
         id: 'tools-crypto-hash',
-        name: 'Hash, Base64 & JWT Decoder',
+        name: 'Hash, Base64 & JWT Tool',
         category: 'Web & Developer Scrapers',
         method: 'POST',
         endpoint: '/api/tools/crypto-hash',
-        responseType: 'json',
-        description: 'Menghasilkan hash MD5/SHA-1/SHA-256/SHA-512, UUID v4, encode/decode Base64, serta dekode token JWT secara lokal.',
+        description: 'Buat hash teks, encode/decode Base64, atau baca isi token JWT.',
         params: [
-          {
-            name: 'text',
-            label: 'Teks atau Token JWT (text)',
-            type: 'text',
-            required: true,
-            placeholder: 'Masukkan teks biasa, string Base64, atau token JWT...',
-            hint: 'Field "text" wajib diisi.'
-          },
+          { name: 'text', label: 'Teks atau Token', type: 'text', required: true, placeholder: 'Masukkan teks atau token...' },
           {
             name: 'mode',
-            label: 'Mode Operasi (mode)',
+            label: 'Jenis Proses',
             type: 'select',
             required: false,
             defaultValue: 'all',
             options: [
-              { value: 'all', label: 'Semua (Hash + Base64 + Auto JWT)' },
-              { value: 'hash', label: 'Hash Only (MD5, SHA1, SHA256, SHA512, UUID)' },
-              { value: 'base64', label: 'Base64 Encode / Decode' },
-              { value: 'jwt', label: 'JWT Header & Payload Decoder' }
-            ],
-            hint: 'Pilih jenis pemrosesan.'
+              { value: 'all', label: 'Semua' },
+              { value: 'hash', label: 'Hash' },
+              { value: 'base64', label: 'Base64' },
+              { value: 'jwt', label: 'JWT' }
+            ]
           }
         ]
       },
       {
         id: 'spotify-info',
-        name: 'Spotify Track / Playlist / Artist Info',
+        name: 'Spotify Info',
         category: 'Spotify Tools',
         method: 'GET',
         endpoint: '/api/spotify/info',
-        responseType: 'json',
-        description: 'Mengambil metadata publik Spotify (judul, artis, cover, durasi, audio preview, dan daftar lagu playlist/album) tanpa login atau client secret.',
+        description: 'Lihat info lagu, album, playlist, artis, sampul, dan preview audio Spotify.',
         params: [
-          {
-            name: 'url',
-            label: 'URL Spotify (url)',
-            type: 'url',
-            required: true,
-            placeholder: 'https://open.spotify.com/track/...',
-            hint: 'Mendukung track, album, playlist, artist, episode, dan show.'
-          }
+          { name: 'url', label: 'Tautan Spotify', type: 'url', required: true, placeholder: 'https://open.spotify.com/track/...' }
         ]
       }
     ];
@@ -1521,7 +1121,7 @@
       selectedCategory: 'ALL',
       searchQuery: '',
       activeToolId: null,
-      lastRawOutput: '',
+      lastCopyText: '',
       lastObjectUrl: null
     };
 
@@ -1548,20 +1148,18 @@
         const data = await res.json();
         if (res.ok && data.status) {
           dot.classList.add('online');
-          txt.textContent = `ONLINE • ${data.endpoints ? data.endpoints.length : TOOLS_SCHEMA.length} ROUTES`;
+          txt.textContent = `AKTIF • ${TOOLS_SCHEMA.length} TOOLS`;
         } else {
-          txt.textContent = 'API ERROR';
+          txt.textContent = 'GANGGUAN';
         }
       } catch (e) {
-        txt.textContent = 'OFFLINE';
+        txt.textContent = 'TIDAK TERHUBUNG';
       }
     }
 
     function getCategories() {
       const map = new Map();
-      TOOLS_SCHEMA.forEach(t => {
-        map.set(t.category, (map.get(t.category) || 0) + 1);
-      });
+      TOOLS_SCHEMA.forEach(t => map.set(t.category, (map.get(t.category) || 0) + 1));
       return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
     }
 
@@ -1571,7 +1169,6 @@
         const q = state.searchQuery.trim().toLowerCase();
         const matchQuery = !q ||
           t.name.toLowerCase().includes(q) ||
-          t.endpoint.toLowerCase().includes(q) ||
           t.description.toLowerCase().includes(q) ||
           t.category.toLowerCase().includes(q);
         return matchCat && matchQuery;
@@ -1620,21 +1217,19 @@
 
     function renderDashboard() {
       const categories = getCategories();
-      const getCount = TOOLS_SCHEMA.filter(t => t.method === 'GET').length;
-      const postCount = TOOLS_SCHEMA.filter(t => t.method === 'POST').length;
 
       statsGrid.innerHTML = `
         <div class="stat-card yellow">
-          <div class="stat-label">Total Endpoint Aktif</div>
+          <div class="stat-label">Total Tools Tersedia</div>
           <div class="stat-value">${TOOLS_SCHEMA.length}</div>
         </div>
         <div class="stat-card blue">
-          <div class="stat-label">Kategori Fungsi</div>
+          <div class="stat-label">Kategori Tools</div>
           <div class="stat-value">${categories.length}</div>
         </div>
         <div class="stat-card orange">
-          <div class="stat-label">GET / POST Routes</div>
-          <div class="stat-value">${getCount} / ${postCount}</div>
+          <div class="stat-label">Status Layanan</div>
+          <div class="stat-value">SIAP PAKAI</div>
         </div>
       `;
 
@@ -1662,9 +1257,9 @@
         toolsGrid.innerHTML = `
           <div class="panel" style="grid-column: 1 / -1;">
             <div class="panel-body" style="text-align:center; padding:32px;">
-              <h3 style="margin:0 0 8px;">Tidak ada tool yang cocok</h3>
-              <p style="margin:0 0 14px;">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
-              <button type="button" class="btn btn-yellow" id="emptyResetBtn">Reset Pencarian</button>
+              <h3 style="margin:0 0 8px;">Tool tidak ditemukan</h3>
+              <p style="margin:0 0 14px;">Coba kata kunci lain atau tampilkan semua kategori.</p>
+              <button type="button" class="btn btn-yellow" id="emptyResetBtn">Tampilkan Semua</button>
             </div>
           </div>
         `;
@@ -1682,12 +1277,9 @@
             <h3 class="tool-title">${tool.name}</h3>
             <p class="tool-desc">${tool.description}</p>
           </div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <div class="endpoint-line mono">${tool.endpoint}</div>
-            <button type="button" class="btn btn-yellow open-tool-btn" data-tool-id="${tool.id}">
-              Buka Tool →
-            </button>
-          </div>
+          <button type="button" class="btn btn-yellow open-tool-btn" data-tool-id="${tool.id}">
+            Buka Tool →
+          </button>
         </article>
       `).join('');
 
@@ -1729,55 +1321,51 @@
       mBadge.className = `method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}`;
       document.getElementById('detailTitle').textContent = tool.name;
       document.getElementById('detailDescription').textContent = tool.description;
-      document.getElementById('detailEndpointUrl').textContent = `${tool.method} ${tool.endpoint}`;
-      document.getElementById('paramCountLabel').textContent = `${tool.params.length} parameter`;
+      document.getElementById('paramCountLabel').textContent = `${tool.params.length} kolom`;
 
       resetResultViewer();
 
       const container = document.getElementById('dynamicFieldsContainer');
+      if (tool.params.length === 0) {
+        container.innerHTML = `<p style="margin:0; font-weight:600;">Tool ini tidak memerlukan input tambahan. Klik <strong>Jalankan Tool</strong> untuk mengambil data terbaru.</p>`;
+        return;
+      }
+
       container.innerHTML = tool.params.map((p, idx) => {
         const badge = p.required ? '<span class="req-badge">WAJIB</span>' : '<span class="opt-badge">OPSIONAL</span>';
 
         if (p.type === 'file_or_url') {
           return `
-            <div class="form-group" data-param-type="file_or_url" data-name="${p.name}" data-alt-url="${p.altUrlName}">
-              <div class="form-label">
-                <span>${p.label}</span>
-                ${badge}
-              </div>
+            <div class="form-group">
+              <div class="form-label"><span>${p.label}</span>${badge}</div>
               <div class="mode-switch">
-                <button type="button" class="tab-btn active mode-toggle" data-target="file-${idx}" data-hide="url-${idx}">Upload File</button>
-                <button type="button" class="tab-btn mode-toggle" data-target="url-${idx}" data-hide="file-${idx}">Pakai Image URL</button>
+                <button type="button" class="mode-btn active mode-toggle" data-target="file-${idx}" data-hide="url-${idx}">Pilih File</button>
+                <button type="button" class="mode-btn mode-toggle" data-target="url-${idx}" data-hide="file-${idx}">Pakai Tautan</button>
               </div>
               <div id="file-${idx}">
-                <input type="file" id="field_${p.name}" name="${p.name}" accept="${p.accept || '*/*'}" class="input" />
+                <input type="file" id="field_${p.name}" accept="${p.accept || '*/*'}" class="input" />
               </div>
               <div id="url-${idx}" class="hidden">
-                <input type="url" id="field_${p.altUrlName}" name="${p.altUrlName}" placeholder="${p.placeholder || ''}" class="input" />
+                <input type="url" id="field_${p.altUrlName}" placeholder="${p.placeholder || ''}" class="input" />
               </div>
-              <div class="form-hint">${p.hint || ''}</div>
             </div>
           `;
         }
 
         if (p.type === 'file_or_textarea') {
           return `
-            <div class="form-group" data-param-type="file_or_textarea" data-name="${p.name}" data-alt-text="${p.altTextName}">
-              <div class="form-label">
-                <span>${p.label}</span>
-                ${badge}
-              </div>
+            <div class="form-group">
+              <div class="form-label"><span>${p.label}</span>${badge}</div>
               <div class="mode-switch">
-                <button type="button" class="tab-btn active mode-toggle" data-target="text-${idx}" data-hide="file-${idx}">Paste Kode SVG</button>
-                <button type="button" class="tab-btn mode-toggle" data-target="file-${idx}" data-hide="text-${idx}">Upload File .SVG</button>
+                <button type="button" class="mode-btn active mode-toggle" data-target="text-${idx}" data-hide="file-${idx}">Tulis Kode SVG</button>
+                <button type="button" class="mode-btn mode-toggle" data-target="file-${idx}" data-hide="text-${idx}">Pilih File .SVG</button>
               </div>
               <div id="text-${idx}">
-                <textarea id="field_${p.altTextName}" name="${p.altTextName}" placeholder="${escapeHtml(p.placeholder || '')}" class="textarea"></textarea>
+                <textarea id="field_${p.altTextName}" placeholder="${escapeHtml(p.placeholder || '')}" class="textarea"></textarea>
               </div>
               <div id="file-${idx}" class="hidden">
-                <input type="file" id="field_${p.name}" name="${p.name}" accept="${p.accept || '*/*'}" class="input" />
+                <input type="file" id="field_${p.name}" accept="${p.accept || '*/*'}" class="input" />
               </div>
-              <div class="form-hint">${p.hint || ''}</div>
             </div>
           `;
         }
@@ -1785,14 +1373,10 @@
         if (p.type === 'select') {
           return `
             <div class="form-group">
-              <label class="form-label" for="field_${p.name}">
-                <span>${p.label}</span>
-                ${badge}
-              </label>
-              <select id="field_${p.name}" name="${p.name}" class="select">
+              <label class="form-label" for="field_${p.name}"><span>${p.label}</span>${badge}</label>
+              <select id="field_${p.name}" class="select">
                 ${p.options.map(opt => `<option value="${opt.value}" ${String(p.defaultValue) === String(opt.value) ? 'selected' : ''}>${opt.label}</option>`).join('')}
               </select>
-              <div class="form-hint">${p.hint || ''}</div>
             </div>
           `;
         }
@@ -1800,29 +1384,21 @@
         if (p.type === 'color') {
           return `
             <div class="form-group">
-              <label class="form-label" for="field_${p.name}">
-                <span>${p.label}</span>
-                ${badge}
-              </label>
+              <label class="form-label" for="field_${p.name}"><span>${p.label}</span>${badge}</label>
               <div style="display:flex; gap:10px; align-items:center;">
                 <input type="color" id="picker_${p.name}" value="${p.defaultValue || '#000000'}" style="width:56px; height:44px; border:var(--border); border-radius:6px; cursor:pointer; background:#fff;" />
-                <input type="text" id="field_${p.name}" name="${p.name}" value="${p.defaultValue || '#000000'}" class="input mono" />
+                <input type="text" id="field_${p.name}" value="${p.defaultValue || '#000000'}" class="input mono" />
               </div>
-              <div class="form-hint">${p.hint || ''}</div>
             </div>
           `;
         }
 
         return `
           <div class="form-group">
-            <label class="form-label" for="field_${p.name}">
-              <span>${p.label}</span>
-              ${badge}
-            </label>
+            <label class="form-label" for="field_${p.name}"><span>${p.label}</span>${badge}</label>
             <input
               type="${p.type || 'text'}"
               id="field_${p.name}"
-              name="${p.name}"
               value="${p.defaultValue !== undefined ? p.defaultValue : ''}"
               placeholder="${p.placeholder || ''}"
               ${p.min !== undefined ? `min="${p.min}"` : ''}
@@ -1830,7 +1406,6 @@
               ${p.required ? 'required' : ''}
               class="input"
             />
-            <div class="form-hint">${p.hint || ''}</div>
           </div>
         `;
       }).join('');
@@ -1860,13 +1435,12 @@
         URL.revokeObjectURL(state.lastObjectUrl);
         state.lastObjectUrl = null;
       }
-      state.lastRawOutput = '';
+      state.lastCopyText = '';
       const alertBox = document.getElementById('statusAlert');
       alertBox.className = 'alert-box alert-info';
-      alertBox.innerHTML = 'Isi parameter lalu tekan <strong>Execute API</strong> untuk menjalankan endpoint asli.';
-      document.getElementById('responseMetaLabel').textContent = 'READY';
+      alertBox.innerHTML = 'Masukkan data lalu klik <strong>Jalankan Tool</strong> untuk melihat hasil.';
+      document.getElementById('responseMetaLabel').textContent = 'SIAP';
       document.getElementById('visualResultContainer').innerHTML = '';
-      document.getElementById('jsonResultContainer').textContent = '{}';
       document.getElementById('downloadOutputBtn').classList.add('hidden');
     }
 
@@ -1879,7 +1453,6 @@
       const alertBox = document.getElementById('statusAlert');
       const metaLabel = document.getElementById('responseMetaLabel');
       const visualContainer = document.getElementById('visualResultContainer');
-      const jsonContainer = document.getElementById('jsonResultContainer');
       const downloadBtn = document.getElementById('downloadOutputBtn');
 
       if (state.lastObjectUrl) {
@@ -1896,12 +1469,8 @@
           const qs = new URLSearchParams();
           for (const p of tool.params) {
             const val = document.getElementById(`field_${p.name}`)?.value?.trim();
-            if (p.required && !val) {
-              throw new Error(`Parameter wajib "${p.name}" belum diisi.`);
-            }
-            if (val !== undefined && val !== '') {
-              qs.set(p.name, val);
-            }
+            if (p.required && !val) throw new Error(`Kolom "${p.label}" wajib diisi.`);
+            if (val !== undefined && val !== '') qs.set(p.name, val);
           }
           const queryString = qs.toString();
           if (queryString) fetchUrl += `?${queryString}`;
@@ -1910,9 +1479,7 @@
           for (const p of tool.params) {
             if (p.type === 'file_or_url' || p.type === 'file_or_textarea') {
               const fileInput = document.getElementById(`field_${p.name}`);
-              if (fileInput && fileInput.files && fileInput.files.length > 0) {
-                hasFile = true;
-              }
+              if (fileInput && fileInput.files && fileInput.files.length > 0) hasFile = true;
             }
           }
 
@@ -1921,9 +1488,7 @@
             for (const p of tool.params) {
               if (p.type === 'file_or_url' || p.type === 'file_or_textarea') {
                 const fileInput = document.getElementById(`field_${p.name}`);
-                if (fileInput?.files?.[0]) {
-                  formData.append(p.name, fileInput.files[0]);
-                }
+                if (fileInput?.files?.[0]) formData.append(p.name, fileInput.files[0]);
               } else {
                 const val = document.getElementById(`field_${p.name}`)?.value;
                 if (val !== undefined && val !== '') formData.append(p.name, val);
@@ -1935,19 +1500,15 @@
             for (const p of tool.params) {
               if (p.type === 'file_or_url') {
                 const urlVal = document.getElementById(`field_${p.altUrlName}`)?.value?.trim();
-                if (p.required && !urlVal) {
-                  throw new Error('Silakan upload file gambar atau masukkan URL gambar.');
-                }
+                if (p.required && !urlVal) throw new Error('Pilih file gambar atau masukkan tautan gambar.');
                 if (urlVal) payload[p.altUrlName] = urlVal;
               } else if (p.type === 'file_or_textarea') {
                 const txtVal = document.getElementById(`field_${p.altTextName}`)?.value?.trim();
-                if (p.required && !txtVal) {
-                  throw new Error('Silakan upload file .svg atau tempel kode SVG.');
-                }
+                if (p.required && !txtVal) throw new Error('Pilih file .SVG atau tulis kode SVG.');
                 if (txtVal) payload[p.altTextName] = txtVal;
               } else {
                 const val = document.getElementById(`field_${p.name}`)?.value;
-                if (p.required && !val) throw new Error(`Field "${p.name}" wajib diisi.`);
+                if (p.required && !val) throw new Error(`Kolom "${p.label}" wajib diisi.`);
                 if (val !== undefined && val !== '') payload[p.name] = val;
               }
             }
@@ -1957,15 +1518,15 @@
         }
       } catch (validationErr) {
         alertBox.className = 'alert-box alert-error';
-        alertBox.textContent = `Validasi Gagal: ${validationErr.message}`;
+        alertBox.textContent = validationErr.message;
         return;
       }
 
       executeBtn.disabled = true;
       executeBtn.innerHTML = '<span class="loader"></span> Memproses...';
       alertBox.className = 'alert-box alert-info';
-      alertBox.textContent = `Mengirim request ${tool.method} ke ${fetchUrl} ...`;
-      metaLabel.textContent = 'LOADING...';
+      alertBox.textContent = 'Sedang memproses permintaan...';
+      metaLabel.textContent = 'PROSES';
 
       const startTime = performance.now();
 
@@ -1974,79 +1535,71 @@
         const duration = Math.round(performance.now() - startTime);
         const contentType = response.headers.get('content-type') || '';
 
-        metaLabel.textContent = `HTTP ${response.status} • ${duration}ms`;
+        metaLabel.textContent = `${duration} ms`;
 
         if (contentType.includes('image/')) {
           const blob = await response.blob();
           const objUrl = URL.createObjectURL(blob);
           state.lastObjectUrl = objUrl;
-          state.lastRawOutput = `[Binary Image: ${contentType}, ${blob.size} bytes]`;
+          state.lastCopyText = objUrl;
 
+          const ext = contentType.split('/')[1]?.split(';')[0] || 'png';
           alertBox.className = 'alert-box alert-info';
-          alertBox.textContent = `Berhasil! Gambar diproses (${(blob.size / 1024).toFixed(1)} KB) dalam ${duration}ms.`;
+          alertBox.textContent = `Selesai (${(blob.size / 1024).toFixed(1)} KB).`;
 
           visualContainer.innerHTML = `
             <div class="preview-frame">
-              <img src="${objUrl}" alt="Upscaled Result" />
+              <img src="${objUrl}" alt="Hasil Gambar" />
             </div>
           `;
-          jsonContainer.textContent = JSON.stringify({
-            status: true,
-            content_type: contentType,
-            size_bytes: blob.size,
-            preview_url: objUrl
-          }, null, 2);
 
           downloadBtn.href = objUrl;
-          const ext = contentType.split('/')[1]?.split(';')[0] || 'png'; downloadBtn.download = `${tool.id}_result.${ext}`; downloadBtn.textContent = `Download .${ext.toUpperCase()}`;
-          downloadBtn.textContent = 'Download PNG';
+          downloadBtn.download = `${tool.id}.${ext}`;
+          downloadBtn.textContent = `Unduh .${ext.toUpperCase()}`;
           downloadBtn.classList.remove('hidden');
           return;
         }
 
         const data = await response.json();
-        const prettyJson = JSON.stringify(data, null, 2);
-        state.lastRawOutput = prettyJson;
-        jsonContainer.textContent = prettyJson;
 
         if (!response.ok || data.status === false) {
           alertBox.className = 'alert-box alert-error';
-          alertBox.textContent = `Error (${response.status}): ${data.error || 'Terjadi kesalahan pada endpoint'}`;
+          alertBox.textContent = data.error || 'Permintaan tidak dapat diproses.';
           visualContainer.innerHTML = '';
           return;
         }
 
         alertBox.className = 'alert-box alert-info';
-        alertBox.textContent = `Sukses (${response.status}) dalam ${duration}ms.`;
-        renderRichVisual(tool, data, visualContainer, downloadBtn);
+        alertBox.textContent = 'Berhasil dijalankan.';
+        renderResultContent(tool, data, visualContainer, downloadBtn);
       } catch (err) {
         alertBox.className = 'alert-box alert-error';
-        alertBox.textContent = `Network / Fetch Error: ${err.message}`;
-        metaLabel.textContent = 'FAILED';
+        alertBox.textContent = err.message || 'Gagal terhubung ke server.';
+        metaLabel.textContent = 'GAGAL';
       } finally {
         executeBtn.disabled = false;
-        executeBtn.innerHTML = '▶ Execute API';
+        executeBtn.innerHTML = '▶ Jalankan Tool';
       }
     });
 
-    function renderRichVisual(tool, data, container, downloadBtn) {
+    function renderResultContent(tool, data, container, downloadBtn) {
       if (tool.id === 'pinterest-search' && Array.isArray(data.results)) {
         if (data.results.length === 0) {
-          container.innerHTML = '<p>Tidak ditemukan hasil pin untuk kata kunci tersebut.</p>';
+          container.innerHTML = '<p>Tidak ada hasil ditemukan.</p>';
           return;
         }
+        state.lastCopyText = data.results.map(r => r.image_orig).filter(Boolean).join('
+');
         container.innerHTML = `
-          <div style="margin-bottom:10px; font-weight:800;">Ditemukan ${data.count} pin untuk "${escapeHtml(data.query)}"</div>
           <div class="result-cards">
             ${data.results.map(item => `
               <div class="media-card">
                 <img class="media-thumb" src="${item.image_736x || item.image_orig}" alt="${escapeHtml(item.title)}" loading="lazy" />
                 <div class="media-body">
                   <div class="media-title">${escapeHtml(item.title)}</div>
-                  <div class="mono" style="font-size:11px; color:#555;">${item.width || '?'}x${item.height || '?'} • @${escapeHtml(item.pinner || 'user')}</div>
                   <div style="display:flex; gap:6px;">
-                    <a href="${item.image_orig}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow" style="flex:1;">Orig HD</a>
-                    <a href="${item.pin_url}" target="_blank" rel="noopener" class="btn btn-sm" style="flex:1;">Pin</a>
+                    <a href="${item.image_orig}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow" style="flex:1;">Gambar HD</a>
+                    <a href="${item.pin_url}" target="_blank" rel="noopener" class="btn btn-sm" style="flex:1;">Buka Pin</a>
                   </div>
                 </div>
               </div>
@@ -2057,6 +1610,7 @@
       }
 
       if (tool.id === 'pinterest-download') {
+        state.lastCopyText = data.download_url || '';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
             <div class="preview-frame">
@@ -2067,8 +1621,8 @@
             </div>
             <table class="kv-table">
               <tr><th>Judul</th><td>${escapeHtml(data.title || '-')}</td></tr>
-              <tr><th>Tipe Media</th><td><strong>${escapeHtml(data.type || '-')}</strong></td></tr>
-              <tr><th>Download URL</th><td><a href="${data.download_url}" target="_blank" rel="noopener">${escapeHtml(data.download_url || '-')}</a></td></tr>
+              <tr><th>Jenis</th><td>${escapeHtml(data.type || '-')}</td></tr>
+              <tr><th>Tautan</th><td><a href="${data.download_url}" target="_blank" rel="noopener">Buka Media ↗</a></td></tr>
             </table>
           </div>
         `;
@@ -2076,13 +1630,15 @@
           downloadBtn.href = data.download_url;
           downloadBtn.target = '_blank';
           downloadBtn.removeAttribute('download');
-          downloadBtn.textContent = 'Buka Media Asli ↗';
+          downloadBtn.textContent = 'Unduh Media ↗';
           downloadBtn.classList.remove('hidden');
         }
         return;
       }
 
       if (tool.id === 'youtube-search' && Array.isArray(data.results)) {
+        state.lastCopyText = data.results.map(v => `${v.title} - ${v.url}`).join('
+');
         container.innerHTML = `
           <div class="result-cards">
             ${data.results.map(v => `
@@ -2090,10 +1646,10 @@
                 <img class="media-thumb" src="${v.thumbnail}" alt="${escapeHtml(v.title)}" loading="lazy" />
                 <div class="media-body">
                   <div class="media-title">${escapeHtml(v.title)}</div>
-                  <div class="mono" style="font-size:11px; color:#444;">${escapeHtml(v.author || '')} • ${escapeHtml(v.duration || '')}</div>
+                  <div style="font-size:12px; color:#444;">${escapeHtml(v.author || '')} • ${escapeHtml(v.duration || '')}</div>
                   <div style="display:flex; gap:6px;">
                     <a href="${v.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow" style="flex:1;">Tonton</a>
-                    <button type="button" class="btn btn-sm btn-blue quick-yt-dl" data-yt-url="${v.url}" style="flex:1;">Ambil Format</button>
+                    <button type="button" class="btn btn-sm btn-blue quick-yt-dl" data-yt-url="${v.url}" style="flex:1;">Format</button>
                   </div>
                 </div>
               </div>
@@ -2117,26 +1673,19 @@
               ${data.thumbnail ? `<img src="${data.thumbnail}" style="width:110px; height:68px; object-fit:cover; border:2px solid var(--ink); border-radius:6px;" />` : ''}
               <div>
                 <div style="font-weight:800; font-size:15px;">${escapeHtml(data.title || '-')}</div>
-                <div class="mono" style="font-size:12px;">Channel: ${escapeHtml(data.author || '-')} • Durasi: ${data.lengthSeconds || 0}s</div>
+                <div style="font-size:12px;">${escapeHtml(data.author || '-')} • ${data.lengthSeconds || 0} detik</div>
               </div>
             </div>
             <div style="overflow-x:auto; max-height:360px;">
               <table class="kv-table">
-                <thead>
-                  <tr>
-                    <th>Quality</th>
-                    <th>Container</th>
-                    <th>Stream</th>
-                    <th>Aksi</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Kualitas</th><th>Tipe</th><th>Tipe File</th><th>Aksi</th></tr></thead>
                 <tbody>
                   ${formats.map(f => `
                     <tr>
                       <td><strong>${escapeHtml(f.qualityLabel || (f.audioBitrate ? f.audioBitrate + ' kbps' : 'Audio'))}</strong></td>
-                      <td class="mono">${escapeHtml(f.container || '-')}</td>
-                      <td class="mono">${f.hasVideo ? 'Video' : ''}${f.hasVideo && f.hasAudio ? '+' : ''}${f.hasAudio ? 'Audio' : ''}</td>
-                      <td><a href="${f.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Buka Stream ↗</a></td>
+                      <td>${f.hasVideo ? 'Video' : ''}${f.hasVideo && f.hasAudio ? ' + ' : ''}${f.hasAudio ? 'Audio' : ''}</td>
+                      <td>${escapeHtml(f.container || '-')}</td>
+                      <td><a href="${f.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Buka ↗</a></td>
                     </tr>
                   `).join('')}
                 </tbody>
@@ -2148,15 +1697,15 @@
       }
 
       if (tool.id === 'alightmotion-preset') {
+        state.lastCopyText = data.share_url || '';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
-            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Preset Thumbnail" /></div>` : ''}
+            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Pratinjau Preset" /></div>` : ''}
             <table class="kv-table">
-              <tr><th>Judul Preset</th><td>${escapeHtml(data.title || '-')}</td></tr>
+              <tr><th>Judul</th><td>${escapeHtml(data.title || '-')}</td></tr>
               <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
-              <tr><th>Project ID</th><td class="mono">${escapeHtml(data.project_id || '-')}</td></tr>
-              <tr><th>Share URL</th><td><a href="${data.share_url}" target="_blank" rel="noopener">${escapeHtml(data.share_url || '-')}</a></td></tr>
-              <tr><th>Deep Link</th><td class="mono">${data.deep_link ? `<a href="${data.deep_link}">${escapeHtml(data.deep_link)}</a>` : '-'}</td></tr>
+              <tr><th>ID Proyek</th><td>${escapeHtml(data.project_id || '-')}</td></tr>
+              <tr><th>Tautan</th><td><a href="${data.share_url}" target="_blank" rel="noopener">Buka Preset ↗</a></td></tr>
             </table>
           </div>
         `;
@@ -2164,68 +1713,60 @@
       }
 
       if (tool.id === 'image-to-svg' && data.svg) {
+        state.lastCopyText = data.svg;
         const svgBlob = new Blob([data.svg], { type: 'image/svg+xml' });
         const svgUrl = URL.createObjectURL(svgBlob);
         state.lastObjectUrl = svgUrl;
 
         downloadBtn.href = svgUrl;
-        downloadBtn.download = 'vectorized.svg';
-        downloadBtn.textContent = 'Download .SVG';
+        downloadBtn.download = 'vektor.svg';
+        downloadBtn.textContent = 'Unduh .SVG';
         downloadBtn.classList.remove('hidden');
 
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
             <div class="preview-frame">${data.svg}</div>
-            <pre class="json-box" style="max-height:220px;">${escapeHtml(data.svg)}</pre>
+            <div class="text-output-box mono">${escapeHtml(data.svg)}</div>
           </div>
         `;
         return;
       }
 
       if ((tool.id === 'svg-to-am-xml' || tool.id === 'image-to-am-xml') && data.xml) {
+        state.lastCopyText = data.xml;
         const xmlBlob = new Blob([data.xml], { type: 'application/xml' });
         const xmlUrl = URL.createObjectURL(xmlBlob);
         state.lastObjectUrl = xmlUrl;
 
         downloadBtn.href = xmlUrl;
         downloadBtn.download = `${data.title || 'preset'}.xml`;
-        downloadBtn.textContent = 'Download .XML';
+        downloadBtn.textContent = 'Unduh .XML';
         downloadBtn.classList.remove('hidden');
 
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
             ${data.svg ? `<div class="preview-frame">${data.svg}</div>` : ''}
-            <div style="font-weight:800;">Output Alight Motion XML (${escapeHtml(data.title || 'Preset')}):</div>
-            <pre class="json-box" style="max-height:340px;">${escapeHtml(data.xml)}</pre>
+            <div class="text-output-box mono">${escapeHtml(data.xml)}</div>
           </div>
         `;
         return;
       }
 
-      if (tool.id === 'tools-unshorten') {
-        container.innerHTML = `
-          <table class="kv-table">
-            <tr><th>Original URL</th><td class="mono">${escapeHtml(data.original_url || '-')}</td></tr>
-            <tr><th>Resolved URL</th><td class="mono"><a href="${data.resolved_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.resolved_url || '-')}</strong></a></td></tr>
-          </table>
-        `;
-        return;
-      }
-
       if (tool.id === 'tiktok-download') {
+        state.lastCopyText = data.video_hd || '';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
             <div class="preview-frame">
               ${data.video_hd
                 ? `<video src="${data.video_hd}" poster="${data.cover || ''}" controls style="max-width:100%; max-height:360px;"></video>`
-                : (data.cover ? `<img src="${data.cover}" alt="Cover" />` : '')
+                : (data.cover ? `<img src="${data.cover}" alt="Sampul" />` : '')
               }
             </div>
             <table class="kv-table">
               <tr><th>Judul</th><td>${escapeHtml(data.title || '-')}</td></tr>
-              <tr><th>Author</th><td>${escapeHtml(data.author?.nickname || '-')} (@${escapeHtml(data.author?.unique_id || '-')})</td></tr>
-              <tr><th>Video HD (No WM)</th><td><a href="${data.video_hd}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Download HD MP4 ↗</a></td></tr>
-              ${data.music_url ? `<tr><th>Audio / Music</th><td><a href="${data.music_url}" target="_blank" rel="noopener" class="btn btn-sm btn-blue">Download Audio ↗</a></td></tr>` : ''}
+              <tr><th>Kreator</th><td>${escapeHtml(data.author?.nickname || '-')} (@${escapeHtml(data.author?.unique_id || '-')})</td></tr>
+              <tr><th>Video</th><td><a href="${data.video_hd}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Buka Video ↗</a></td></tr>
+              ${data.music_url ? `<tr><th>Audio</th><td><a href="${data.music_url}" target="_blank" rel="noopener" class="btn btn-sm btn-blue">Buka Audio ↗</a></td></tr>` : ''}
             </table>
           </div>
         `;
@@ -2233,21 +1774,21 @@
           downloadBtn.href = data.video_hd;
           downloadBtn.target = '_blank';
           downloadBtn.removeAttribute('download');
-          downloadBtn.textContent = 'Download Video HD ↗';
+          downloadBtn.textContent = 'Unduh Video ↗';
           downloadBtn.classList.remove('hidden');
         }
         return;
       }
 
       if (tool.id === 'tools-web-meta') {
+        state.lastCopyText = data.url || '';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
-            ${data.og_image ? `<div class="preview-frame"><img src="${data.og_image}" alt="OG Image" /></div>` : ''}
+            ${data.og_image ? `<div class="preview-frame"><img src="${data.og_image}" alt="Pratinjau Halaman" /></div>` : ''}
             <table class="kv-table">
-              <tr><th>Title</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
-              <tr><th>Description</th><td>${escapeHtml(data.description || '-')}</td></tr>
-              <tr><th>Final URL</th><td class="mono"><a href="${data.url}" target="_blank" rel="noopener">${escapeHtml(data.url || '-')}</a></td></tr>
-              <tr><th>Site Name</th><td>${escapeHtml(data.site_name || '-')}</td></tr>
+              <tr><th>Judul</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
+              <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
+              <tr><th>Alamat</th><td><a href="${data.url}" target="_blank" rel="noopener">${escapeHtml(data.url || '-')}</a></td></tr>
             </table>
           </div>
         `;
@@ -2255,22 +1796,20 @@
       }
 
       if (tool.id === 'tools-github-repo') {
+        state.lastCopyText = data.html_url || '';
         const files = Array.isArray(data.root_files) ? data.root_files : [];
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
             <table class="kv-table">
-              <tr><th>Repository</th><td><a href="${data.html_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.full_name || '-')}</strong></a></td></tr>
+              <tr><th>Repositori</th><td><a href="${data.html_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.full_name || '-')}</strong></a></td></tr>
               <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
-              <tr><th>Bahasa / Branch</th><td class="mono">${escapeHtml(data.language || '-')} • ${escapeHtml(data.default_branch || 'main')}</td></tr>
-              <tr><th>Statistik</th><td class="mono">⭐ ${data.stars ?? 0} • 🍴 ${data.forks ?? 0}</td></tr>
+              <tr><th>Bahasa</th><td>${escapeHtml(data.language || '-')}</td></tr>
+              <tr><th>Bintang / Fork</th><td>${data.stars ?? 0} / ${data.forks ?? 0}</td></tr>
             </table>
             ${files.length ? `
-              <div style="font-weight:800;">Isi Root Direktori (${files.length} item):</div>
               <table class="kv-table">
-                <thead><tr><th>Nama</th><th>Tipe</th><th>Ukuran</th></tr></thead>
-                <tbody>
-                  ${files.map(f => `<tr><td class="mono">${escapeHtml(f.name)}</td><td>${escapeHtml(f.type)}</td><td class="mono">${f.size} B</td></tr>`).join('')}
-                </tbody>
+                <thead><tr><th>Nama File</th><th>Jenis</th></tr></thead>
+                <tbody>${files.map(f => `<tr><td>${escapeHtml(f.name)}</td><td>${escapeHtml(f.type)}</td></tr>`).join('')}</tbody>
               </table>
             ` : ''}
           </div>
@@ -2279,59 +1818,80 @@
           downloadBtn.href = data.zip_url;
           downloadBtn.target = '_blank';
           downloadBtn.removeAttribute('download');
-          downloadBtn.textContent = 'Download ZIP ↗';
+          downloadBtn.textContent = 'Unduh ZIP ↗';
           downloadBtn.classList.remove('hidden');
         }
         return;
       }
 
-      if (tool.id === 'tools-npm-info') {
+      if (tool.id === 'tools-npm-info' || tool.id === 'tools-pypi-info') {
+        state.lastCopyText = `${data.name || ''} v${data.version || ''}`.trim();
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>Package</th><td><strong>${escapeHtml(data.name || '-')}</strong> <span class="mono">v${escapeHtml(data.version || '-')}</span></td></tr>
-            <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
-            <tr><th>Lisensi</th><td class="mono">${escapeHtml(data.license || '-')}</td></tr>
-            <tr><th>Tarball</th><td>${data.tarball ? `<a href="${data.tarball}" target="_blank" rel="noopener">${escapeHtml(data.tarball)}</a>` : '-'}</td></tr>
+            <tr><th>Nama Paket</th><td><strong>${escapeHtml(data.name || '-')}</strong></td></tr>
+            <tr><th>Versi</th><td>${escapeHtml(data.version || '-')}</td></tr>
+            <tr><th>Deskripsi</th><td>${escapeHtml(data.description || data.summary || '-')}</td></tr>
+            <tr><th>Lisensi</th><td>${escapeHtml(data.license || '-')}</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-unshorten') {
+        state.lastCopyText = data.resolved_url || '';
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Tautan Awal</th><td>${escapeHtml(data.original_url || '-')}</td></tr>
+            <tr><th>Tautan Tujuan</th><td><a href="${data.resolved_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.resolved_url || '-')}</strong></a></td></tr>
           </table>
         `;
         return;
       }
 
       if (tool.id === 'tools-dns-lookup' && data.records) {
-        const entries = Object.entries(data.records);
+        const rows = Object.entries(data.records).map(([k, v]) => `
+          <tr><th>${escapeHtml(k)}</th><td>${Array.isArray(v) && v.length ? escapeHtml(v.map(x => typeof x === 'object' ? `${x.exchange || ''} (${x.priority ?? ''})` : x).join(', ')) : '-'}</td></tr>
+        `).join('');
+        state.lastCopyText = data.domain || '';
+        container.innerHTML = `<table class="kv-table"><tr><th>Domain</th><td><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>${rows}</table>`;
+        return;
+      }
+
+      if (tool.id === 'tools-ip-info') {
+        state.lastCopyText = data.ip || '';
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>Domain</th><td class="mono"><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>
-            ${entries.map(([type, vals]) => `
-              <tr>
-                <th>${escapeHtml(type)}</th>
-                <td class="mono">${Array.isArray(vals) && vals.length ? escapeHtml(JSON.stringify(vals)) : '<span style="color:#666;">(kosong)</span>'}</td>
-              </tr>
-            `).join('')}
+            <tr><th>Alamat IP</th><td><strong>${escapeHtml(data.ip || '-')}</strong></td></tr>
+            <tr><th>Lokasi</th><td>${escapeHtml(data.city || '-')}, ${escapeHtml(data.region || '-')}, ${escapeHtml(data.country || '-')}</td></tr>
+            <tr><th>Koordinat</th><td>${data.latitude ?? '-'}, ${data.longitude ?? '-'}</td></tr>
+            <tr><th>Penyedia</th><td>${escapeHtml(data.isp || '-')}</td></tr>
           </table>
         `;
         return;
       }
 
-      if (tool.id === 'tools-ip-info') {
+      if (tool.id === 'tools-http-headers') {
+        state.lastCopyText = data.final_url || '';
+        const hdrs = data.headers && typeof data.headers === 'object'
+          ? Object.entries(data.headers).map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(String(v))}</td></tr>`).join('')
+          : '';
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>IP Address</th><td class="mono"><strong>${escapeHtml(data.ip || '-')}</strong> (${escapeHtml(data.type || '-')})</td></tr>
-            <tr><th>Lokasi</th><td>${escapeHtml(data.city || '-')}, ${escapeHtml(data.region || '-')}, ${escapeHtml(data.country || '-')} (${escapeHtml(data.country_code || '-')})</td></tr>
-            <tr><th>Koordinat</th><td class="mono">${data.latitude ?? '-'}, ${data.longitude ?? '-'}</td></tr>
-            <tr><th>Timezone</th><td class="mono">${escapeHtml(data.timezone || '-')}</td></tr>
-            <tr><th>ISP / Org</th><td>${escapeHtml(data.isp || '-')} • ${escapeHtml(data.org || '-')} (AS${data.asn || '-'})</td></tr>
+            <tr><th>Status</th><td><strong>${data.http_status} ${escapeHtml(data.status_text || '')}</strong></td></tr>
+            <tr><th>Waktu Respons</th><td>${data.response_time_ms ?? 0} ms</td></tr>
+            <tr><th>Alamat Akhir</th><td>${escapeHtml(data.final_url || '-')}</td></tr>
+            ${hdrs}
           </table>
         `;
         return;
       }
 
       if (tool.id === 'tools-currency') {
+        state.lastCopyText = `${data.amount} ${data.from} = ${data.converted} ${data.to}`;
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>Konversi</th><td><strong>${data.amount} ${escapeHtml(data.from)} = ${data.converted} ${escapeHtml(data.to)}</strong></td></tr>
-            <tr><th>Kurs (Rate)</th><td class="mono">1 ${escapeHtml(data.from)} = ${data.rate} ${escapeHtml(data.to)}</td></tr>
-            <tr><th>Update Terakhir</th><td class="mono">${escapeHtml(data.last_update_utc || '-')}</td></tr>
+            <tr><th>Hasil</th><td><strong>${data.amount} ${escapeHtml(data.from)} = ${data.converted} ${escapeHtml(data.to)}</strong></td></tr>
+            <tr><th>Kurs</th><td>1 ${escapeHtml(data.from)} = ${data.rate} ${escapeHtml(data.to)}</td></tr>
           </table>
         `;
         return;
@@ -2339,54 +1899,89 @@
 
       if (tool.id === 'tools-image-inspect') {
         const hex = data.dominant_color?.hex || '#000000';
+        state.lastCopyText = hex;
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>Format & Dimensi</th><td class="mono"><strong>${escapeHtml((data.format || '').toUpperCase())}</strong> • ${data.width} × ${data.height} px</td></tr>
-            <tr><th>Warna Dominan</th><td class="mono"><span style="display:inline-block; width:16px; height:16px; background:${hex}; border:2px solid #111; vertical-align:middle; margin-right:6px;"></span><strong>${escapeHtml(hex)}</strong> (rgb: ${data.dominant_color?.rgb?.r}, ${data.dominant_color?.rgb?.g}, ${data.dominant_color?.rgb?.b})</td></tr>
-            <tr><th>Color Space / Alpha</th><td class="mono">${escapeHtml(data.space || '-')} • ${data.channels} ch • Alpha: ${data.has_alpha ? 'Ya' : 'Tidak'}</td></tr>
-            <tr><th>Ukuran File</th><td class="mono">${data.size_bytes} bytes</td></tr>
+            <tr><th>Format</th><td>${escapeHtml((data.format || '-').toUpperCase())}</td></tr>
+            <tr><th>Ukuran</th><td>${data.width} × ${data.height} px</td></tr>
+            <tr><th>Warna Dominan</th><td><span style="display:inline-block; width:16px; height:16px; background:${hex}; border:2px solid #111; vertical-align:middle; margin-right:6px;"></span><strong>${escapeHtml(hex)}</strong></td></tr>
+            <tr><th>Transparansi</th><td>${data.has_alpha ? 'Ada' : 'Tidak ada'}</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-whois') {
+        state.lastCopyText = data.domain || '';
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Domain</th><td><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>
+            <tr><th>Status</th><td>${escapeHtml((data.domain_status || []).join(', ') || '-')}</td></tr>
+            <tr><th>Terdaftar</th><td>${escapeHtml(data.events?.registration || '-')}</td></tr>
+            <tr><th>Kedaluwarsa</th><td>${escapeHtml(data.events?.expiration || '-')}</td></tr>
+            <tr><th>Nameserver</th><td>${escapeHtml((data.nameservers || []).join(', ') || '-')}</td></tr>
           </table>
         `;
         return;
       }
 
       if (tool.id === 'tools-bmkg-gempa') {
+        state.lastCopyText = `${data.magnitude || ''} - ${data.wilayah || ''}`;
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
-            ${data.shakemap_url ? `<div class="preview-frame"><img src="${data.shakemap_url}" alt="Shakemap BMKG" /></div>` : ''}
+            ${data.shakemap_url ? `<div class="preview-frame"><img src="${data.shakemap_url}" alt="Peta Gempa BMKG" /></div>` : ''}
             <table class="kv-table">
-              <tr><th>Waktu Gempa</th><td class="mono">${escapeHtml(data.tanggal || '')} • ${escapeHtml(data.jam || '')}</td></tr>
-              <tr><th>Magnitudo & Kedalaman</th><td class="mono"><strong>M ${escapeHtml(data.magnitude || '-')}</strong> • Kedalaman ${escapeHtml(data.kedalaman || '-')}</td></tr>
+              <tr><th>Waktu</th><td>${escapeHtml(data.tanggal || '')} • ${escapeHtml(data.jam || '')}</td></tr>
+              <tr><th>Magnitudo</th><td><strong>M ${escapeHtml(data.magnitude || '-')}</strong></td></tr>
+              <tr><th>Kedalaman</th><td>${escapeHtml(data.kedalaman || '-')}</td></tr>
               <tr><th>Wilayah</th><td><strong>${escapeHtml(data.wilayah || '-')}</strong></td></tr>
-              <tr><th>Koordinat</th><td class="mono">${escapeHtml(data.lintang || '')}, ${escapeHtml(data.bujur || '')}</td></tr>
               <tr><th>Potensi</th><td>${escapeHtml(data.potensi || '-')}</td></tr>
-              <tr><th>Dirasakan</th><td>${escapeHtml(data.dirasakan || '-')}</td></tr>
             </table>
           </div>
         `;
         return;
       }
 
-      if (tool.id === 'tools-whois') {
+      if (tool.id === 'tools-weather') {
+        state.lastCopyText = `${data.current_weather?.temperature ?? ''}°C`;
         container.innerHTML = `
           <table class="kv-table">
-            <tr><th>Domain</th><td class="mono"><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>
-            <tr><th>Status</th><td class="mono">${escapeHtml((data.domain_status || []).join(', ') || '-')}</td></tr>
-            <tr><th>Events</th><td class="mono">${escapeHtml(JSON.stringify(data.events || {}))}</td></tr>
-            <tr><th>Nameservers</th><td class="mono">${escapeHtml((data.nameservers || []).join(', ') || '-')}</td></tr>
+            <tr><th>Suhu</th><td><strong>${data.current_weather?.temperature ?? '-'} ${escapeHtml(data.units?.temperature || '°C')}</strong></td></tr>
+            <tr><th>Kecepatan Angin</th><td>${data.current_weather?.windspeed ?? '-'} ${escapeHtml(data.units?.windspeed || 'km/h')}</td></tr>
+            <tr><th>Lokasi</th><td>${data.latitude}, ${data.longitude}</td></tr>
           </table>
         `;
         return;
       }
 
       if (tool.id === 'tools-crypto' && data.prices) {
-        const rows = Object.entries(data.prices).map(([coin, vals]) => `
-          <tr>
-            <td><strong>${escapeHtml(coin.toUpperCase())}</strong></td>
-            <td class="mono">${escapeHtml(JSON.stringify(vals))}</td>
-          </tr>
-        `).join('');
-        container.innerHTML = `<table class="kv-table"><thead><tr><th>Aset</th><th>Harga & Perubahan 24h</th></tr></thead><tbody>${rows}</tbody></table>`;
+        const rows = Object.entries(data.prices).map(([coin, vals]) => {
+          const parts = Object.entries(vals || {}).map(([cur, val]) => `${cur.toUpperCase()}: ${val}`).join(' • ');
+          return `<tr><th>${escapeHtml(coin.toUpperCase())}</th><td>${escapeHtml(parts)}</td></tr>`;
+        }).join('');
+        state.lastCopyText = Object.entries(data.prices).map(([c, v]) => `${c}: ${JSON.stringify(v)}`).join('
+');
+        container.innerHTML = `<table class="kv-table">${rows}</table>`;
+        return;
+      }
+
+      if (tool.id === 'tools-crypto-hash') {
+        const rows = [];
+        if (data.hashes) {
+          for (const [k, v] of Object.entries(data.hashes)) {
+            rows.push(`<tr><th>${escapeHtml(k.toUpperCase())}</th><td>${escapeHtml(String(v))}</td></tr>`);
+          }
+        }
+        if (data.base64) {
+          rows.push(`<tr><th>BASE64 ENCODE</th><td>${escapeHtml(String(data.base64.encoded || ''))}</td></tr>`);
+          if (data.base64.decoded) rows.push(`<tr><th>BASE64 DECODE</th><td>${escapeHtml(String(data.base64.decoded))}</td></tr>`);
+        }
+        if (data.jwt) {
+          rows.push(`<tr><th>JWT HEADER</th><td>${escapeHtml(JSON.stringify(data.jwt.header))}</td></tr>`);
+          rows.push(`<tr><th>JWT PAYLOAD</th><td>${escapeHtml(JSON.stringify(data.jwt.payload))}</td></tr>`);
+        }
+        state.lastCopyText = data.hashes?.sha256 || data.base64?.encoded || '';
+        container.innerHTML = `<table class="kv-table">${rows.join('')}</table>`;
         return;
       }
 
@@ -2394,50 +1989,26 @@
         const artistNames = Array.isArray(data.artists) && data.artists.length
           ? data.artists.map(a => a.name).join(', ')
           : (data.subtitle || '-');
-        const tracksHtml = Array.isArray(data.tracks) && data.tracks.length
-          ? `
-            <div style="font-weight:800;">Daftar Track (${data.tracks.length} item):</div>
-            <div style="overflow-x:auto; max-height:280px;">
-              <table class="kv-table">
-                <thead><tr><th>#</th><th>Judul</th><th>Artis / Subtitle</th><th>Durasi</th></tr></thead>
-                <tbody>
-                  ${data.tracks.map((t, i) => `
-                    <tr>
-                      <td class="mono">${i + 1}</td>
-                      <td><strong>${escapeHtml(t.title || '-')}</strong></td>
-                      <td>${escapeHtml(t.subtitle || '-')}</td>
-                      <td class="mono">${t.duration_ms ? Math.round(t.duration_ms / 1000) + 's' : '-'}</td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          `
-          : '';
-
+        state.lastCopyText = data.title || '';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
-            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Spotify Cover" /></div>` : ''}
+            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Sampul Spotify" /></div>` : ''}
             ${data.audio_preview_url ? `
               <div style="border:2px solid var(--ink); padding:10px; border-radius:8px; background:var(--bg-cream);">
-                <div style="font-weight:800; font-size:12px; margin-bottom:6px;">Audio Preview (MP3):</div>
+                <div style="font-weight:800; font-size:12px; margin-bottom:6px;">Putar Pratinjau Audio:</div>
                 <audio src="${data.audio_preview_url}" controls style="width:100%;"></audio>
               </div>
             ` : ''}
             <table class="kv-table">
-              <tr><th>Tipe & ID</th><td class="mono"><strong>${escapeHtml((data.type || '').toUpperCase())}</strong> • ${escapeHtml(data.id || '-')}</td></tr>
               <tr><th>Judul</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
-              <tr><th>Artis / Subtitle</th><td>${escapeHtml(artistNames)}</td></tr>
-              <tr><th>Durasi</th><td class="mono">${data.duration_ms ? `${Math.round(data.duration_ms / 1000)} detik (${data.duration_ms} ms)` : '-'}</td></tr>
-              <tr><th>Tautan Spotify</th><td><a href="${data.spotify_url}" target="_blank" rel="noopener">${escapeHtml(data.spotify_url || '-')}</a></td></tr>
+              <tr><th>Artis</th><td>${escapeHtml(artistNames)}</td></tr>
+              <tr><th>Jenis</th><td>${escapeHtml((data.type || '-').toUpperCase())}</td></tr>
+              <tr><th>Durasi</th><td>${data.duration_ms ? `${Math.round(data.duration_ms / 1000)} detik` : '-'}</td></tr>
+              <tr><th>Tautan</th><td><a href="${data.spotify_url}" target="_blank" rel="noopener">Buka di Spotify ↗</a></td></tr>
             </table>
-            ${tracksHtml}
           </div>
         `;
-        return;
       }
-
-      container.innerHTML = `<pre class="json-box">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
     }
 
     function escapeHtml(str) {
@@ -2448,27 +2019,13 @@
         .replace(/"/g, '&quot;');
     }
 
-    document.getElementById('viewerTabs').querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.getElementById('viewerTabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (btn.dataset.tab === 'visual') {
-          document.getElementById('visualResultContainer').classList.remove('hidden');
-          document.getElementById('jsonResultContainer').classList.add('hidden');
-        } else {
-          document.getElementById('visualResultContainer').classList.add('hidden');
-          document.getElementById('jsonResultContainer').classList.remove('hidden');
-        }
-      });
-    });
-
-    document.getElementById('copyResponseBtn').addEventListener('click', async () => {
-      if (!state.lastRawOutput) return;
+    document.getElementById('copyResultBtn').addEventListener('click', async () => {
+      if (!state.lastCopyText) return;
       try {
-        await navigator.clipboard.writeText(state.lastRawOutput);
-        const btn = document.getElementById('copyResponseBtn');
+        await navigator.clipboard.writeText(state.lastCopyText);
+        const btn = document.getElementById('copyResultBtn');
         const old = btn.textContent;
-        btn.textContent = 'Copied!';
+        btn.textContent = 'Tersalin';
         setTimeout(() => { btn.textContent = old; }, 1200);
       } catch (_) {}
     });
