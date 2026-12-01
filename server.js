@@ -525,9 +525,10 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
         }
 
         if (pts.length >= 3) {
-          // Center each shape around its own bounding box center so Alight Motion location & pivot match the exact position
           const centerX = (minX + maxX) / 2;
           const centerY = (minY + maxY) / 2;
+          // Use exact Alight Motion vector format: <property name="v" type="vec2" value="x,y"/> inside <path closed="true">
+          // Also keep coordinates relative to shape center so location places the polygon accurately on the canvas
           const localPts = pts.map(([sx, sy]) => [
             Number((sx - centerX).toFixed(2)),
             Number((sy - centerY).toFixed(2))
@@ -614,13 +615,14 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     if (!subpaths.length) return;
 
     subpaths.forEach((sub, subIdx) => {
+      // Alight Motion native vector shape schema uses s=".custom" with <path closed="true"> containing <v p="x,y"/> or <property name="v" type="vec2" value="x,y"/>
       const shape = root.ele('shape', {
         id: String(layerId++),
         label: `Layer_${idx + 1}_${subIdx + 1}`,
         startTime: '0',
         endTime: '5000',
         fillType: fillHex === '#00000000' ? 'none' : 'color',
-        s: '.poly'
+        s: '.custom'
       });
 
       const transform = shape.ele('transform');
