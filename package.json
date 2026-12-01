@@ -1,0 +1,21 @@
+{
+  "name": "all-in-one-media-tools-api",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@distube/ytdl-core": "^4.16.12",
+    "axios": "^1.7.9",
+    "cheerio": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "potrace": "^2.1.8",
+    "sharp": "^0.33.5",
+    "svg-path-properties": "^1.1.0",
+    "xmlbuilder2": "^3.1.1",
+    "yt-search": "^2.12.1"
+  }
+}
