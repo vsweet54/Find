@@ -706,7 +706,7 @@
             <button class="btn btn-sm" id="backToDashboardBtn" type="button">← Kembali</button>
             <div style="display:flex; align-items:center; gap:8px;">
               <span class="cat-tag" id="detailCategoryTag">KATEGORI</span>
-              <span class="method-badge method-get" id="detailMethodBadge">GET</span>
+              <span class="method-badge method-get" id="detailMethodBadge">PENCARIAN</span>
             </div>
           </div>
           <h2 id="detailTitle" style="margin:0 0 6px; font-size:26px;">Judul Tool</h2>
@@ -1203,7 +1203,7 @@
       sidebarToolList.innerHTML = TOOLS_SCHEMA.map(t => `
         <button type="button" class="sidebar-tool-item ${state.activeToolId === t.id ? 'active' : ''}" data-tool-id="${t.id}">
           <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.name}</span>
-          <span class="method-badge ${t.method === 'GET' ? 'method-get' : 'method-post'}">${t.method}</span>
+          <span class="method-badge ${t.method === 'GET' ? 'method-get' : 'method-post'}">${t.method === 'GET' ? 'CARI' : 'PROSES'}</span>
         </button>
       `).join('');
 
@@ -1272,7 +1272,7 @@
           <div>
             <div class="tool-card-top">
               <span class="cat-tag">${tool.category}</span>
-              <span class="method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}">${tool.method}</span>
+              <span class="method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}">${tool.method === 'GET' ? 'CARI / CEK' : 'PROSES / UNGGAH'}</span>
             </div>
             <h3 class="tool-title">${tool.name}</h3>
             <p class="tool-desc">${tool.description}</p>
@@ -1317,7 +1317,7 @@
 
       document.getElementById('detailCategoryTag').textContent = tool.category;
       const mBadge = document.getElementById('detailMethodBadge');
-      mBadge.textContent = tool.method;
+      mBadge.textContent = tool.method === 'GET' ? 'CARI / CEK' : 'PROSES / UNGGAH';
       mBadge.className = `method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}`;
       document.getElementById('detailTitle').textContent = tool.name;
       document.getElementById('detailDescription').textContent = tool.description;
@@ -1957,7 +1957,7 @@
           const parts = Object.entries(vals || {}).map(([cur, val]) => `${cur.toUpperCase()}: ${val}`).join(' • ');
           return `<tr><th>${escapeHtml(coin.toUpperCase())}</th><td>${escapeHtml(parts)}</td></tr>`;
         }).join('');
-        state.lastCopyText = Object.entries(data.prices).map(([c, v]) => `${c}: ${JSON.stringify(v)}`).join('\\n');
+        state.lastCopyText = Object.entries(data.prices).map(([c, v]) => `${c.toUpperCase()}: ${Object.entries(v || {}).map(([cur, val]) => `${cur.toUpperCase()} ${val}`).join(', ')}`).join('\\n');
         container.innerHTML = `<table class="kv-table">${rows}</table>`;
         return;
       }
@@ -1974,8 +1974,11 @@
           if (data.base64.decoded) rows.push(`<tr><th>BASE64 DECODE</th><td>${escapeHtml(String(data.base64.decoded))}</td></tr>`);
         }
         if (data.jwt) {
-          rows.push(`<tr><th>JWT HEADER</th><td>${escapeHtml(JSON.stringify(data.jwt.header))}</td></tr>`);
-          rows.push(`<tr><th>JWT PAYLOAD</th><td>${escapeHtml(JSON.stringify(data.jwt.payload))}</td></tr>`);
+          const formatObjPairs = (obj) => obj && typeof obj === 'object'
+            ? Object.entries(obj).map(([jk, jv]) => `<div><strong>${escapeHtml(jk)}:</strong> ${escapeHtml(typeof jv === 'object' ? Object.values(jv).join(', ') : String(jv))}</div>`).join('')
+            : escapeHtml(String(obj || '-'));
+          rows.push(`<tr><th>JWT HEADER</th><td>${formatObjPairs(data.jwt.header)}</td></tr>`);
+          rows.push(`<tr><th>JWT PAYLOAD</th><td>${formatObjPairs(data.jwt.payload)}</td></tr>`);
         }
         state.lastCopyText = data.hashes?.sha256 || data.base64?.encoded || '';
         container.innerHTML = `<table class="kv-table">${rows.join('')}</table>`;
