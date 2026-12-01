@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "vercel-build": "echo \"Static & Serverless ready\""
   },
   "dependencies": {
     "@distube/ytdl-core": "^4.16.12",
@@ -18,5 +19,8 @@
     "svg-path-properties": "^1.1.0",
     "xmlbuilder2": "^3.1.1",
     "yt-search": "^2.12.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
