@@ -9,8 +9,10 @@ const potrace = require('potrace');
 const sharp = require('sharp');
 const { svgPathProperties } = require('svg-path-properties');
 const { create } = require('xmlbuilder2');
+const QRCode = require('qrcode');
 const fs = require('fs');
 const path = require('path');
+const dns = require('dns').promises;
 
 const app = express();
 app.use(cors());
@@ -18,6 +20,7 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 const upload = multer({ storage: multer.memoryStorage() });
+app.use(express.static(path.join(__dirname, 'public')));
 
 // ==========================================
 // 1. PINTEREST SEARCH SCRAPER
@@ -399,21 +402,43 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
 // ==========================================
 // API INDEX / HEALTH CHECK
 // ==========================================
+const API_MANIFEST = {
+  status: true,
+  name: 'All-in-One Media & Alight Motion Tools API',
+  endpoints: [
+    'GET  /api/pinterest/search?q=anime&limit=10',
+    'GET  /api/pinterest/download?url=https://pin.it/...',
+    'GET  /api/youtube/search?q=lofi&limit=5',
+    'GET  /api/youtube/download?url=https://youtube.com/watch?v=...',
+    'GET  /api/alightmotion/preset?url=https://alight.link/...',
+    'POST /api/convert/image-to-svg (multipart image atau JSON image_url)',
+    'POST /api/convert/svg-to-am-xml (multipart svg_file atau JSON svg)',
+    'POST /api/convert/image-to-am-xml (pipeline langsung JPG/PNG -> SVG -> AM XML)',
+    'GET  /api/tools/unshorten?url=https://...',
+    'POST /api/tools/upscale (multipart image + scale=2..4)',
+    'GET  /api/tiktok/download?url=https://www.tiktok.com/...',
+    'GET  /api/tools/web-meta?url=https://...',
+    'GET  /api/tools/github-repo?repo=owner/name',
+    'GET  /api/tools/npm-info?pkg=express',
+    'GET  /api/tools/qrcode?text=https://...&size=300',
+    'POST /api/tools/image-convert (multipart image + format=webp|png|jpeg|avif)',
+    'GET  /api/tools/dns-lookup?domain=github.com',
+    'GET  /api/tools/ip-info?ip=8.8.8.8',
+    'GET  /api/tools/currency?from=USD&to=IDR&amount=1',
+    'POST /api/tools/image-inspect (multipart image atau JSON image_url)',
+    'GET  /api/tools/http-headers?url=https://...'
+  ]
+};
+
+app.get('/api/health', (req, res) => {
+  res.json(API_MANIFEST);
+});
+
 app.get('/', (req, res) => {
-  res.json({
-    status: true,
-    name: 'All-in-One Media & Alight Motion Tools API',
-    endpoints: [
-      'GET  /api/pinterest/search?q=anime&limit=10',
-      'GET  /api/pinterest/download?url=https://pin.it/...',
-      'GET  /api/youtube/search?q=lofi&limit=5',
-      'GET  /api/youtube/download?url=https://youtube.com/watch?v=...',
-      'GET  /api/alightmotion/preset?url=https://alight.link/...',
-      'POST /api/convert/image-to-svg (multipart image atau JSON image_url)',
-      'POST /api/convert/svg-to-am-xml (multipart svg_file atau JSON svg)',
-      'POST /api/convert/image-to-am-xml (pipeline langsung JPG/PNG -> SVG -> AM XML)'
-    ]
-  });
+  if (req.query.format === 'json' || (req.headers.accept && !req.headers.accept.includes('text/html'))) {
+    return res.json(API_MANIFEST);
+  }
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 
@@ -482,5 +507,412 @@ app.post('/api/tools/upscale', upload.single('image'), async (req, res) => {
     res.status(500).json({ status: false, error: err.message });
   }
 });
+
+// ==========================================
+// 10. TIKTOK NO-WATERMARK DOWNLOADER & AUDIO
+// ==========================================
+app.get('/api/tiktok/download', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) return res.status(400).json({ status: false, error: 'Parameter ?url= wajib diisi' });
+
+    const response = await axios.post(
+      'https://www.tikwm.com/api/',
+      new URLSearchParams({ url, hd: '1' }),
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        },
+        timeout: 12000
+      }
+    );
+
+    const payload = response.data;
+    if (!payload || payload.code !== 0 || !payload.data) {
+      return res.status(400).json({ status: false, error: payload?.msg || 'Gagal mengambil data TikTok' });
+    }
+
+    const d = payload.data;
+    res.json({
+      status: true,
+      id: d.id,
+      title: d.title,
+      duration: d.duration,
+      cover: d.cover,
+      author: d.author ? { id: d.author.id, unique_id: d.author.unique_id, nickname: d.author.nickname } : null,
+      video_hd: d.hdplay || d.play,
+      video_sd: d.play,
+      video_watermark: d.wmplay,
+      music_url: d.music,
+      images: d.images || null,
+      stats: {
+        plays: d.play_count,
+        likes: d.digg_count,
+        comments: d.comment_count,
+        shares: d.share_count
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 11. WEB METADATA / OPENGRAPH SCRAPER
+// ==========================================
+app.get('/api/tools/web-meta', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) return res.status(400).json({ status: false, error: 'Parameter ?url= wajib diisi' });
+
+    const response = await axios.get(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+      },
+      maxRedirects: 5,
+      timeout: 10000
+    });
+
+    const finalUrl = response.request?.res?.responseUrl || url;
+    const $ = cheerio.load(response.data);
+
+    const getMeta = (name) =>
+      $(`meta[property="${name}"]`).attr('content') ||
+      $(`meta[name="${name}"]`).attr('content') ||
+      null;
+
+    const links = [];
+    $('a[href]').each((_, el) => {
+      const href = $(el).attr('href');
+      if (href && href.startsWith('http') && links.length < 25) {
+        links.push({ text: $(el).text().trim().slice(0, 80) || href, href });
+      }
+    });
+
+    res.json({
+      status: true,
+      url: finalUrl,
+      title: $('title').text().trim() || getMeta('og:title'),
+      description: getMeta('description') || getMeta('og:description'),
+      og_image: getMeta('og:image'),
+      site_name: getMeta('og:site_name'),
+      twitter_card: getMeta('twitter:card'),
+      keywords: getMeta('keywords'),
+      sample_links: links
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 12. GITHUB REPOSITORY SCRAPER
+// ==========================================
+app.get('/api/tools/github-repo', async (req, res) => {
+  try {
+    let { repo } = req.query;
+    if (!repo) return res.status(400).json({ status: false, error: 'Parameter ?repo= wajib diisi (contoh: vsweet54/Find)' });
+
+    repo = repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
+    const parts = repo.split('/');
+    if (parts.length < 2) {
+      return res.status(400).json({ status: false, error: 'Format repo harus owner/repo' });
+    }
+    const slug = `${parts[0]}/${parts[1]}`;
+
+    const [repoRes, filesRes] = await Promise.all([
+      axios.get(`https://api.github.com/repos/${slug}`, {
+        headers: { 'User-Agent': 'AllInOneTools/1.0' },
+        timeout: 8000
+      }),
+      axios.get(`https://api.github.com/repos/${slug}/contents`, {
+        headers: { 'User-Agent': 'AllInOneTools/1.0' },
+        timeout: 8000
+      }).catch(() => ({ data: [] }))
+    ]);
+
+    const r = repoRes.data;
+    const files = Array.isArray(filesRes.data)
+      ? filesRes.data.map(f => ({ name: f.name, type: f.type, size: f.size, path: f.path, download_url: f.download_url }))
+      : [];
+
+    res.json({
+      status: true,
+      full_name: r.full_name,
+      description: r.description,
+      html_url: r.html_url,
+      default_branch: r.default_branch,
+      language: r.language,
+      stars: r.stargazers_count,
+      forks: r.forks_count,
+      open_issues: r.open_issues_count,
+      updated_at: r.updated_at,
+      zip_url: `https://github.com/${slug}/archive/refs/heads/${r.default_branch}.zip`,
+      root_files: files
+    });
+  } catch (err) {
+    res.status(err.response?.status || 500).json({ status: false, error: err.response?.data?.message || err.message });
+  }
+});
+
+// ==========================================
+// 13. NPM PACKAGE REGISTRY SCRAPER
+// ==========================================
+app.get('/api/tools/npm-info', async (req, res) => {
+  try {
+    const { pkg } = req.query;
+    if (!pkg) return res.status(400).json({ status: false, error: 'Parameter ?pkg= wajib diisi (contoh: express)' });
+
+    const response = await axios.get(`https://registry.npmjs.org/${encodeURIComponent(pkg)}/latest`, { timeout: 8000 });
+    const d = response.data;
+    res.json({
+      status: true,
+      name: d.name,
+      version: d.version,
+      description: d.description || '',
+      license: d.license || null,
+      homepage: d.homepage || null,
+      repository: d.repository?.url || null,
+      tarball: d.dist?.tarball || null,
+      dependencies: d.dependencies || {}
+    });
+  } catch (err) {
+    res.status(err.response?.status || 500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 14. QR CODE GENERATOR (PNG / JSON DATAURL)
+// ==========================================
+app.get('/api/tools/qrcode', async (req, res) => {
+  try {
+    const { text, size = 320, format = 'png' } = req.query;
+    if (!text) return res.status(400).json({ status: false, error: 'Parameter ?text= wajib diisi' });
+
+    const width = Math.min(Math.max(Number(size) || 320, 100), 1024);
+    if (format === 'json') {
+      const dataUrl = await QRCode.toDataURL(text, { width, margin: 2 });
+      return res.json({ status: true, text, width, data_url: dataUrl });
+    }
+
+    const pngBuffer = await QRCode.toBuffer(text, { width, margin: 2 });
+    res.setHeader('Content-Type', 'image/png');
+    res.send(pngBuffer);
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 15. IMAGE FORMAT CONVERTER (WEBP / PNG / JPEG / AVIF)
+// ==========================================
+app.post('/api/tools/image-convert', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer' });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const allowed = ['png', 'jpeg', 'webp', 'avif'];
+    const targetFormat = allowed.includes((req.body.format || '').toLowerCase())
+      ? req.body.format.toLowerCase()
+      : 'webp';
+    const quality = Math.min(Math.max(Number(req.body.quality) || 85, 10), 100);
+
+    const outBuffer = await sharp(imgBuffer)
+      .toFormat(targetFormat, { quality })
+      .toBuffer();
+
+    res.setHeader('Content-Type', `image/${targetFormat}`);
+    res.send(outBuffer);
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+
+// ==========================================
+// 16. DNS RECORD LOOKUP (A, AAAA, MX, TXT, NS, CNAME)
+// ==========================================
+app.get('/api/tools/dns-lookup', async (req, res) => {
+  try {
+    let { domain } = req.query;
+    if (!domain) return res.status(400).json({ status: false, error: 'Parameter ?domain= wajib diisi' });
+
+    domain = domain.replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].trim();
+
+    const safeResolve = async (fn) => {
+      try { return await fn(); } catch (_) { return []; }
+    };
+
+    const [a, aaaa, mx, txt, ns, cname] = await Promise.all([
+      safeResolve(() => dns.resolve4(domain)),
+      safeResolve(() => dns.resolve6(domain)),
+      safeResolve(() => dns.resolveMx(domain)),
+      safeResolve(() => dns.resolveTxt(domain)),
+      safeResolve(() => dns.resolveNs(domain)),
+      safeResolve(() => dns.resolveCname(domain))
+    ]);
+
+    res.json({
+      status: true,
+      domain,
+      records: {
+        A: a,
+        AAAA: aaaa,
+        MX: mx,
+        TXT: txt.map(chunks => chunks.join('')),
+        NS: ns,
+        CNAME: cname
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 17. IP GEOLOCATION & ISP LOOKUP
+// ==========================================
+app.get('/api/tools/ip-info', async (req, res) => {
+  try {
+    const ip = (req.query.ip || '').trim();
+    const target = ip ? encodeURIComponent(ip) : '';
+    const response = await axios.get(`https://ipwho.is/${target}`, { timeout: 8000 });
+    const d = response.data;
+
+    if (!d || d.success === false) {
+      return res.status(400).json({ status: false, error: d?.message || 'IP tidak valid atau gagal dilacak' });
+    }
+
+    res.json({
+      status: true,
+      ip: d.ip,
+      type: d.type,
+      continent: d.continent,
+      country: d.country,
+      country_code: d.country_code,
+      region: d.region,
+      city: d.city,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      timezone: d.timezone?.id || null,
+      isp: d.connection?.isp || null,
+      org: d.connection?.org || null,
+      asn: d.connection?.asn || null
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 18. REAL-TIME CURRENCY CONVERTER
+// ==========================================
+app.get('/api/tools/currency', async (req, res) => {
+  try {
+    const from = (req.query.from || 'USD').toUpperCase().trim();
+    const to = (req.query.to || 'IDR').toUpperCase().trim();
+    const amount = Number(req.query.amount) || 1;
+
+    const response = await axios.get(`https://open.er-api.com/v6/latest/${encodeURIComponent(from)}`, { timeout: 8000 });
+    const d = response.data;
+
+    if (!d || d.result !== 'success' || !d.rates?.[to]) {
+      return res.status(400).json({ status: false, error: `Kode mata uang tidak didukung: ${from} -> ${to}` });
+    }
+
+    const rate = d.rates[to];
+    res.json({
+      status: true,
+      from,
+      to,
+      amount,
+      rate,
+      converted: Number((amount * rate).toFixed(4)),
+      last_update_utc: d.time_last_update_utc
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 19. IMAGE DOMINANT COLOR & METADATA INSPECTOR
+// ==========================================
+app.post('/api/tools/image-inspect', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer', timeout: 8000 });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const image = sharp(imgBuffer);
+    const [meta, stats] = await Promise.all([image.metadata(), image.stats()]);
+    const { r, g, b } = stats.dominant;
+    const toHex = (n) => n.toString(16).padStart(2, '0');
+    const dominantHex = `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+
+    res.json({
+      status: true,
+      format: meta.format,
+      width: meta.width,
+      height: meta.height,
+      space: meta.space,
+      channels: meta.channels,
+      has_alpha: meta.hasAlpha,
+      size_bytes: imgBuffer.length,
+      dominant_color: {
+        hex: dominantHex,
+        rgb: { r, g, b }
+      },
+      is_opaque: stats.isOpaque
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 20. HTTP RESPONSE HEADERS & STATUS INSPECTOR
+// ==========================================
+app.get('/api/tools/http-headers', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) return res.status(400).json({ status: false, error: 'Parameter ?url= wajib diisi' });
+
+    const start = Date.now();
+    const response = await axios.get(url, {
+      maxRedirects: 5,
+      timeout: 8000,
+      validateStatus: () => true,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+
+    res.json({
+      status: true,
+      requested_url: url,
+      final_url: response.request?.res?.responseUrl || url,
+      http_status: response.status,
+      status_text: response.statusText,
+      response_time_ms: Date.now() - start,
+      headers: response.headers
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('All-in-One API running on port ' + PORT));

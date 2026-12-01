@@ -1,0 +1,2252 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALL-IN-ONE TOOLS — BoldKit Neubrutalism API Workbench</title>
+  <style>
+    :root {
+      --bg-cream: #FFFDF5;
+      --bg-paper: #FFFFFF;
+      --bg-muted: #F4EFE6;
+      --ink: #111111;
+      --yellow: #FFD60A;
+      --blue: #3A86FF;
+      --blue-soft: #DBEAFE;
+      --orange: #FF6B35;
+      --orange-soft: #FFEDD5;
+      --green: #2EC4B6;
+      --red: #EF4444;
+      --border: 3px solid #111111;
+      --border-thin: 2px solid #111111;
+      --shadow: 5px 5px 0px #111111;
+      --shadow-sm: 3px 3px 0px #111111;
+      --shadow-lg: 8px 8px 0px #111111;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(#111111 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--yellow);
+      border-bottom: var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      background: var(--ink);
+      color: var(--yellow);
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      margin: 0;
+      letter-spacing: -0.02em;
+      text-transform: uppercase;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      background: var(--bg-paper);
+      border: var(--border-thin);
+      box-shadow: var(--shadow-sm);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--orange);
+      border: 2px solid var(--ink);
+    }
+
+    .status-dot.online { background: #22C55E; }
+
+    /* BUTTONS */
+    .btn {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 10px 16px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-paper);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px var(--ink);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 0px 0px 0px var(--ink);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-yellow { background: var(--yellow); }
+    .btn-blue { background: var(--blue); color: #FFFFFF; }
+    .btn-orange { background: var(--orange); color: #111111; }
+    .btn-dark { background: var(--ink); color: var(--yellow); }
+    .btn-sm { padding: 6px 11px; font-size: 12px; border-width: 2px; }
+
+    .mobile-menu-btn { display: none; }
+
+    /* SHELL LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: calc(100vh - 63px);
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background: var(--bg-paper);
+      border-right: var(--border);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sidebar-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #444;
+      margin: 0 0 8px 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-cream);
+      border: var(--border-thin);
+      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .nav-btn:hover { background: var(--yellow); }
+
+    .nav-btn.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    .nav-btn.active .count-chip {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .count-chip {
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .sidebar-tool-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-tool-item {
+      background: var(--bg-paper);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .sidebar-tool-item:hover { background: var(--orange-soft); }
+
+    .sidebar-tool-item.active {
+      background: var(--orange);
+      font-weight: 800;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .method-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1.5px solid var(--ink);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .method-get { background: var(--yellow); color: var(--ink); }
+    .method-post { background: var(--orange); color: var(--ink); }
+
+    /* MAIN CONTENT */
+    .main {
+      padding: 24px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* SEARCH & FILTER BAR */
+    .search-banner {
+      background: var(--bg-paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-input-wrap {
+      flex: 1 1 280px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 11px 14px;
+      border: var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-cream);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      background: #FFFFFF;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .textarea {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    /* STATS GRID */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: var(--bg-paper);
+    }
+
+    .stat-card.yellow { background: var(--yellow); }
+    .stat-card.blue { background: var(--blue); color: #FFFFFF; }
+    .stat-card.orange { background: var(--orange); }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: 900;
+      margin-top: 4px;
+      line-height: 1.1;
+    }
+
+    /* CATEGORY PILLS */
+    .category-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .cat-pill {
+      background: var(--bg-paper);
+      border: var(--border-thin);
+      box-shadow: var(--shadow-sm);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: var(--yellow);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+
+    /* TOOLS GRID */
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .tool-card {
+      background: var(--bg-paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .tool-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 7px 7px 0px var(--ink);
+    }
+
+    .tool-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cat-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 5px;
+      border: 2px solid var(--ink);
+      background: var(--blue-soft);
+      text-transform: uppercase;
+    }
+
+    .tool-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 8px 0 6px;
+    }
+
+    .tool-desc {
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: #262626;
+      margin: 0;
+    }
+
+    .endpoint-line {
+      background: var(--bg-muted);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    /* TOOL DETAIL WORKSPACE */
+    .workspace-header {
+      background: var(--bg-paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-paper);
+      border: var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 12px 16px;
+      border-bottom: var(--border);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--yellow);
+    }
+
+    .panel-header.blue { background: var(--blue); color: #FFFFFF; }
+    .panel-header.orange { background: var(--orange); color: var(--ink); }
+
+    .panel-body { padding: 18px; }
+
+    .form-group { margin-bottom: 16px; }
+
+    .form-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .req-badge {
+      background: var(--orange);
+      border: 1.5px solid var(--ink);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .opt-badge {
+      background: var(--bg-muted);
+      border: 1.5px solid var(--ink);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: #444;
+      margin-top: 4px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* VIEWER TABS */
+    .viewer-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 7px 12px;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      background: var(--bg-cream);
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--yellow);
+    }
+
+    .json-box {
+      background: #141414;
+      color: #F8FAFC;
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      max-height: 520px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .alert-box {
+      border: var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .alert-error { background: #FEE2E2; color: #7F1D1D; }
+    .alert-info { background: var(--blue-soft); color: var(--ink); }
+
+    /* RICH RESULT CARDS */
+    .result-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .media-card {
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow-sm);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg-cream);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-thumb {
+      width: 100%;
+      height: 170px;
+      object-fit: cover;
+      border-bottom: 2px solid var(--ink);
+      background: #E5E7EB;
+    }
+
+    .media-body {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .media-title {
+      font-size: 13px;
+      font-weight: 800;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .preview-frame {
+      border: var(--border);
+      border-radius: var(--radius);
+      background: repeating-conic-gradient(#E5E7EB 0% 25%, #FFFFFF 0% 50%) 50% / 20px 20px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      overflow: auto;
+    }
+
+    .preview-frame img, .preview-frame svg {
+      max-width: 100%;
+      max-height: 360px;
+      height: auto;
+    }
+
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .kv-table td, .kv-table th {
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+      text-align: left;
+      word-break: break-all;
+    }
+
+    .kv-table th {
+      background: var(--yellow);
+      width: 32%;
+    }
+
+    .loader {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 3px solid var(--ink);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 768px) {
+      .mobile-menu-btn { display: inline-flex; }
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        display: none;
+        position: fixed;
+        top: 61px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 35;
+        overflow-y: auto;
+      }
+      .sidebar.open { display: flex; }
+      .main { padding: 16px; }
+      .brand-title { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn btn-sm mobile-menu-btn" id="mobileMenuBtn" type="button">☰ MENU</button>
+      <span class="brand-badge">BOLDKIT // API</span>
+      <h1 class="brand-title">ALL-IN-ONE TOOLS</h1>
+    </div>
+    <div class="topbar-actions">
+      <div class="status-pill" id="serverStatusPill">
+        <span class="status-dot" id="serverStatusDot"></span>
+        <span id="serverStatusText">CHECKING API...</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="sidebar-section-title">Navigasi Utama</div>
+        <button class="nav-btn active" id="navDashboardBtn" type="button">
+          <span>⚡ Dashboard Tools</span>
+          <span class="count-chip" id="totalToolsChip">0</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="sidebar-section-title">Kategori Endpoint</div>
+        <div id="sidebarCategoryList"></div>
+      </div>
+
+      <div>
+        <div class="sidebar-section-title">Akses Cepat Endpoint</div>
+        <div class="sidebar-tool-list" id="sidebarToolList"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- DASHBOARD VIEW -->
+      <section id="dashboardView">
+        <div class="search-banner">
+          <div class="search-input-wrap">
+            <input
+              type="text"
+              id="searchToolsInput"
+              class="input"
+              placeholder="Cari tools berdasarkan nama, endpoint (/api/...), atau fungsi..."
+            />
+          </div>
+          <button class="btn btn-yellow" id="clearFilterBtn" type="button">Reset Filter</button>
+        </div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="category-bar" id="categoryPillsBar"></div>
+        <div class="tools-grid" id="toolsGrid"></div>
+      </section>
+
+      <!-- DETAIL TOOL VIEW -->
+      <section id="detailView" class="hidden">
+        <div class="workspace-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;">
+            <button class="btn btn-sm" id="backToDashboardBtn" type="button">← Kembali ke Dashboard</button>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="cat-tag" id="detailCategoryTag">CATEGORY</span>
+              <span class="method-badge method-get" id="detailMethodBadge">GET</span>
+            </div>
+          </div>
+          <h2 id="detailTitle" style="margin:0 0 6px; font-size:26px;">Tool Title</h2>
+          <p id="detailDescription" style="margin:0 0 12px; font-size:14.5px; color:#222;">Deskripsi endpoint</p>
+          <div class="endpoint-line mono" id="detailEndpointUrl">/api/...</div>
+        </div>
+
+        <div class="workspace-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <span>⚙ Parameter Input</span>
+              <span class="mono" style="font-size:12px;" id="paramCountLabel">0 param</span>
+            </div>
+            <div class="panel-body">
+              <form id="dynamicToolForm">
+                <div id="dynamicFieldsContainer"></div>
+                <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:18px;">
+                  <button type="submit" class="btn btn-blue" id="executeBtn" style="flex:1;">
+                    ▶ Execute API
+                  </button>
+                  <button type="button" class="btn" id="resetFormBtn">Reset</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header orange">
+              <span>📦 Output & Response Viewer</span>
+              <span class="mono" style="font-size:12px;" id="responseMetaLabel">READY</span>
+            </div>
+            <div class="panel-body">
+              <div id="statusAlert" class="alert-box alert-info">
+                Isi parameter lalu tekan <strong>Execute API</strong> untuk menjalankan endpoint asli.
+              </div>
+
+              <div class="viewer-tabs" id="viewerTabs">
+                <button type="button" class="tab-btn active" data-tab="visual">Visual Result</button>
+                <button type="button" class="tab-btn" data-tab="json">JSON / Raw Response</button>
+                <button type="button" class="btn btn-sm btn-yellow" id="copyResponseBtn" style="margin-left:auto;">Copy Output</button>
+                <a class="btn btn-sm btn-orange hidden" id="downloadOutputBtn" download="output">Download File</a>
+              </div>
+
+              <div id="visualResultContainer"></div>
+              <pre id="jsonResultContainer" class="json-box hidden">{}</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOOLS_SCHEMA = [
+      {
+        id: 'pinterest-search',
+        name: 'Pinterest Search',
+        category: 'Pinterest Tools',
+        method: 'GET',
+        endpoint: '/api/pinterest/search',
+        responseType: 'json',
+        description: 'Mencari pin Pinterest berdasarkan kata kunci dan mengembalikan URL gambar resolusi asli (orig & 736x).',
+        params: [
+          {
+            name: 'q',
+            label: 'Kata Kunci Pencarian (q)',
+            type: 'text',
+            required: true,
+            placeholder: 'Masukkan kata kunci pencarian...',
+            hint: 'Query parameter ?q= wajib diisi.'
+          },
+          {
+            name: 'limit',
+            label: 'Batas Hasil (limit)',
+            type: 'number',
+            required: false,
+            defaultValue: 20,
+            min: 1,
+            max: 50,
+            hint: 'Opsional. Default di server: 20.'
+          }
+        ]
+      },
+      {
+        id: 'pinterest-download',
+        name: 'Pinterest Downloader',
+        category: 'Pinterest Tools',
+        method: 'GET',
+        endpoint: '/api/pinterest/download',
+        responseType: 'json',
+        description: 'Mengekstrak tautan unduhan langsung untuk video MP4 (720p) maupun gambar resolusi original dari URL Pin.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Pin Pinterest (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://www.pinterest.com/pin/...',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'youtube-search',
+        name: 'YouTube Search',
+        category: 'YouTube Tools',
+        method: 'GET',
+        endpoint: '/api/youtube/search',
+        responseType: 'json',
+        description: 'Mencari video YouTube beserta informasi durasi, jumlah tayangan, channel, thumbnail, dan URL video.',
+        params: [
+          {
+            name: 'q',
+            label: 'Kata Kunci Video (q)',
+            type: 'text',
+            required: true,
+            placeholder: 'Masukkan judul atau kata kunci video...',
+            hint: 'Query parameter ?q= wajib diisi.'
+          },
+          {
+            name: 'limit',
+            label: 'Batas Hasil (limit)',
+            type: 'number',
+            required: false,
+            defaultValue: 10,
+            min: 1,
+            max: 30,
+            hint: 'Opsional. Default di server: 10.'
+          }
+        ]
+      },
+      {
+        id: 'youtube-download',
+        name: 'YouTube Downloader',
+        category: 'YouTube Tools',
+        method: 'GET',
+        endpoint: '/api/youtube/download',
+        responseType: 'json',
+        description: 'Mengambil metadata video dan daftar seluruh format stream audio/video beserta URL unduhannya.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Video YouTube (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://www.youtube.com/watch?v=...',
+            hint: 'Harus berupa URL YouTube yang valid.'
+          }
+        ]
+      },
+      {
+        id: 'alightmotion-preset',
+        name: 'Alight Motion Preset Parser',
+        category: 'Alight Motion & Vector',
+        method: 'GET',
+        endpoint: '/api/alightmotion/preset',
+        responseType: 'json',
+        description: 'Mengurai tautan share Alight Motion untuk mendapatkan judul, deskripsi, thumbnail, project_id, dan deep link.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Share Alight Motion (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://alight.link/...',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'image-to-svg',
+        name: 'JPG / PNG to SVG Vectorizer',
+        category: 'Alight Motion & Vector',
+        method: 'POST',
+        endpoint: '/api/convert/image-to-svg',
+        responseType: 'json',
+        description: 'Melakukan tracing gambar raster (JPG/PNG/WebP) menjadi kode vektor SVG bersih menggunakan Sharp + Potrace.',
+        params: [
+          {
+            name: 'image',
+            altUrlName: 'image_url',
+            label: 'Sumber Gambar (File Upload / URL)',
+            type: 'file_or_url',
+            accept: 'image/*',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Pilih file gambar (field "image") atau masukkan URL gambar (field "image_url").'
+          },
+          {
+            name: 'color',
+            label: 'Warna Vector (color)',
+            type: 'color',
+            required: false,
+            defaultValue: '#000000',
+            hint: 'Warna hex isi path SVG. Default: #000000.'
+          },
+          {
+            name: 'threshold',
+            label: 'Threshold Tracing (threshold)',
+            type: 'number',
+            required: false,
+            defaultValue: 128,
+            min: 0,
+            max: 255,
+            hint: 'Ambang batas hitam-putih (0–255). Default: 128.'
+          }
+        ]
+      },
+      {
+        id: 'svg-to-am-xml',
+        name: 'SVG to Alight Motion XML',
+        category: 'Alight Motion & Vector',
+        method: 'POST',
+        endpoint: '/api/convert/svg-to-am-xml',
+        responseType: 'json',
+        description: 'Mengonversi elemen <path>, <rect>, <circle>, dan <polygon> SVG menjadi struktur XML <scene> Alight Motion.',
+        params: [
+          {
+            name: 'svg_file',
+            altTextName: 'svg',
+            label: 'Input SVG (Upload .svg / Paste Kode SVG)',
+            type: 'file_or_textarea',
+            accept: '.svg,image/svg+xml',
+            required: true,
+            placeholder: '<svg width="100" height="100">...</svg>',
+            hint: 'Upload file .svg (field "svg_file") atau tempel markup XML SVG (field "svg").'
+          },
+          {
+            name: 'title',
+            label: 'Judul Project XML (title)',
+            type: 'text',
+            required: false,
+            defaultValue: 'SVG_Vector_Import',
+            placeholder: 'SVG_Vector_Import',
+            hint: 'Nama atribut title pada tag <scene> Alight Motion.'
+          }
+        ]
+      },
+      {
+        id: 'image-to-am-xml',
+        name: 'JPG / PNG to Alight Motion XML',
+        category: 'Alight Motion & Vector',
+        method: 'POST',
+        endpoint: '/api/convert/image-to-am-xml',
+        responseType: 'json',
+        description: 'Pipeline langsung dari gambar raster JPG/PNG menjadi vektor SVG lalu dikonversi ke file XML Alight Motion.',
+        params: [
+          {
+            name: 'image',
+            altUrlName: 'image_url',
+            label: 'Sumber Gambar (File Upload / URL)',
+            type: 'file_or_url',
+            accept: 'image/*',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
+          },
+          {
+            name: 'title',
+            label: 'Judul Preset XML (title)',
+            type: 'text',
+            required: false,
+            defaultValue: 'Image_To_AM_Preset',
+            placeholder: 'Image_To_AM_Preset',
+            hint: 'Nama project di dalam XML Alight Motion.'
+          },
+          {
+            name: 'color',
+            label: 'Warna Shape (color)',
+            type: 'color',
+            required: false,
+            defaultValue: '#ffffff',
+            hint: 'Warna hex shape di Alight Motion. Default: #ffffff.'
+          },
+          {
+            name: 'threshold',
+            label: 'Threshold Tracing (threshold)',
+            type: 'number',
+            required: false,
+            defaultValue: 128,
+            min: 0,
+            max: 255,
+            hint: 'Ambang batas kontras tracing (0–255). Default: 128.'
+          }
+        ]
+      },
+      {
+        id: 'tools-unshorten',
+        name: 'Shortlink Resolver / Unshorten',
+        category: 'Web & Image Utilities',
+        method: 'GET',
+        endpoint: '/api/tools/unshorten',
+        responseType: 'json',
+        description: 'Menelusuri tautan pendek (shortlink) dan rantai HTTP redirect untuk menemukan URL tujuan akhir yang sebenarnya.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Shortlink (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-upscale',
+        name: 'Image Upscaler (2x - 4x)',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/upscale',
+        responseType: 'blob_image',
+        description: 'Memperbesar resolusi gambar hingga 4x lipat menggunakan interpolasi Lanczos3 dan sharpening filter.',
+        params: [
+          {
+            name: 'image',
+            altUrlName: 'image_url',
+            label: 'Sumber Gambar (File Upload / URL)',
+            type: 'file_or_url',
+            accept: 'image/*',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Upload gambar (field "image") atau kirim URL gambar (field "image_url").'
+          },
+          {
+            name: 'scale',
+            label: 'Faktor Pembesaran (scale)',
+            type: 'select',
+            required: false,
+            defaultValue: '2',
+            options: [
+              { value: '2', label: '2x (Double Resolution)' },
+              { value: '3', label: '3x (Triple Resolution)' },
+              { value: '4', label: '4x (Max Resolution)' }
+            ],
+            hint: 'Server membatasi skala maksimal hingga 4x.'
+          }
+        ]
+      },
+      {
+        id: 'tiktok-download',
+        name: 'TikTok No-Watermark Downloader',
+        category: 'TikTok Tools',
+        method: 'GET',
+        endpoint: '/api/tiktok/download',
+        responseType: 'json',
+        description: 'Mengunduh video TikTok tanpa watermark (HD & SD), audio MP3, serta slide foto beserta statistik video.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Video TikTok (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://www.tiktok.com/@user/video/... atau https://vt.tiktok.com/...',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-web-meta',
+        name: 'Web Metadata & OpenGraph Scraper',
+        category: 'Web & Developer Scrapers',
+        method: 'GET',
+        endpoint: '/api/tools/web-meta',
+        responseType: 'json',
+        description: 'Mengekstrak title, meta description, OpenGraph image, Twitter Card, dan daftar tautan dari halaman web.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Website Target (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://github.com',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-github-repo',
+        name: 'GitHub Repository Scraper',
+        category: 'Web & Developer Scrapers',
+        method: 'GET',
+        endpoint: '/api/tools/github-repo',
+        responseType: 'json',
+        description: 'Mengambil informasi repositori GitHub, jumlah star/fork, daftar file root, dan tautan unduh ZIP.',
+        params: [
+          {
+            name: 'repo',
+            label: 'Owner/Repo atau URL GitHub (repo)',
+            type: 'text',
+            required: true,
+            placeholder: 'vsweet54/Find',
+            hint: 'Format owner/repo atau URL lengkap repositori GitHub.'
+          }
+        ]
+      },
+      {
+        id: 'tools-npm-info',
+        name: 'NPM Package Registry Scraper',
+        category: 'Web & Developer Scrapers',
+        method: 'GET',
+        endpoint: '/api/tools/npm-info',
+        responseType: 'json',
+        description: 'Mengambil versi terbaru, deskripsi, lisensi, daftar dependensi, dan tarball unduhan paket NPM.',
+        params: [
+          {
+            name: 'pkg',
+            label: 'Nama Paket NPM (pkg)',
+            type: 'text',
+            required: true,
+            placeholder: 'express',
+            hint: 'Nama paket di registry.npmjs.org.'
+          }
+        ]
+      },
+      {
+        id: 'tools-qrcode',
+        name: 'QR Code Generator',
+        category: 'Web & Image Utilities',
+        method: 'GET',
+        endpoint: '/api/tools/qrcode',
+        responseType: 'blob_image',
+        description: 'Membuat gambar QR Code PNG resolusi kustom (100px–1024px) dari teks atau URL secara instan.',
+        params: [
+          {
+            name: 'text',
+            label: 'Teks atau URL (text)',
+            type: 'text',
+            required: true,
+            placeholder: 'https://github.com/vsweet54/Find',
+            hint: 'Isi data yang akan dikodekan menjadi QR Code.'
+          },
+          {
+            name: 'size',
+            label: 'Ukuran Piksel (size)',
+            type: 'number',
+            required: false,
+            defaultValue: 320,
+            min: 100,
+            max: 1024,
+            hint: 'Lebar gambar dalam piksel (100 - 1024).'
+          }
+        ]
+      },
+      {
+        id: 'tools-image-convert',
+        name: 'Image Format Converter',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/image-convert',
+        responseType: 'blob_image',
+        description: 'Mengonversi dan mengompresi gambar antar format WebP, PNG, JPEG, dan AVIF dengan pengaturan kualitas.',
+        params: [
+          {
+            name: 'image',
+            altUrlName: 'image_url',
+            label: 'Sumber Gambar (File Upload / URL)',
+            type: 'file_or_url',
+            accept: 'image/*',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
+          },
+          {
+            name: 'format',
+            label: 'Format Output (format)',
+            type: 'select',
+            required: false,
+            defaultValue: 'webp',
+            options: [
+              { value: 'webp', label: 'WebP (Modern & Ringan)' },
+              { value: 'png', label: 'PNG (Lossless)' },
+              { value: 'jpeg', label: 'JPEG (Kompresi Foto)' },
+              { value: 'avif', label: 'AVIF (Kompresi Tinggi)' }
+            ],
+            hint: 'Format target konversi gambar.'
+          },
+          {
+            name: 'quality',
+            label: 'Kualitas Kompresi (quality)',
+            type: 'number',
+            required: false,
+            defaultValue: 85,
+            min: 10,
+            max: 100,
+            hint: 'Rentang kualitas 10 - 100. Default: 85.'
+          }
+        ]
+      },
+      {
+        id: 'tools-dns-lookup',
+        name: 'DNS Record Lookup',
+        category: 'Network & Domain Tools',
+        method: 'GET',
+        endpoint: '/api/tools/dns-lookup',
+        responseType: 'json',
+        description: 'Mengecek catatan DNS lengkap (A, AAAA, MX, TXT, NS, dan CNAME) dari sebuah nama domain.',
+        params: [
+          {
+            name: 'domain',
+            label: 'Nama Domain (domain)',
+            type: 'text',
+            required: true,
+            placeholder: 'github.com',
+            hint: 'Masukkan nama domain tanpa http/https.'
+          }
+        ]
+      },
+      {
+        id: 'tools-ip-info',
+        name: 'IP Geolocation & ISP Lookup',
+        category: 'Network & Domain Tools',
+        method: 'GET',
+        endpoint: '/api/tools/ip-info',
+        responseType: 'json',
+        description: 'Melacak negara, kota, koordinat, zona waktu, ASN, dan penyedia ISP dari alamat IPv4/IPv6.',
+        params: [
+          {
+            name: 'ip',
+            label: 'Alamat IP (ip)',
+            type: 'text',
+            required: false,
+            placeholder: '8.8.8.8 (kosongkan untuk IP server saat ini)',
+            hint: 'Opsional. Contoh: 8.8.8.8 atau 1.1.1.1.'
+          }
+        ]
+      },
+      {
+        id: 'tools-http-headers',
+        name: 'HTTP Headers & Status Inspector',
+        category: 'Network & Domain Tools',
+        method: 'GET',
+        endpoint: '/api/tools/http-headers',
+        responseType: 'json',
+        description: 'Memeriksa kode status HTTP, waktu respons server, URL redirect akhir, dan seluruh response headers.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Target (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://github.com',
+            hint: 'Query parameter ?url= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-currency',
+        name: 'Real-Time Currency Converter',
+        category: 'Finance & Data Utilities',
+        method: 'GET',
+        endpoint: '/api/tools/currency',
+        responseType: 'json',
+        description: 'Mengonversi nilai tukar mata uang global secara real-time (USD, IDR, EUR, JPY, SGD, MYR, dll).',
+        params: [
+          {
+            name: 'from',
+            label: 'Dari Mata Uang (from)',
+            type: 'text',
+            required: false,
+            defaultValue: 'USD',
+            placeholder: 'USD',
+            hint: 'Kode ISO 3 huruf (contoh: USD, EUR, SGD).'
+          },
+          {
+            name: 'to',
+            label: 'Ke Mata Uang (to)',
+            type: 'text',
+            required: false,
+            defaultValue: 'IDR',
+            placeholder: 'IDR',
+            hint: 'Kode ISO 3 huruf tujuan (contoh: IDR, JPY, MYR).'
+          },
+          {
+            name: 'amount',
+            label: 'Jumlah Nominal (amount)',
+            type: 'number',
+            required: false,
+            defaultValue: 1,
+            min: 0,
+            hint: 'Nominal uang yang akan dikonversi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-image-inspect',
+        name: 'Image Color & Metadata Inspector',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/image-inspect',
+        responseType: 'json',
+        description: 'Menganalisis dimensi piksel, format file, channel warna, transparansi alpha, dan warna dominan (HEX/RGB).',
+        params: [
+          {
+            name: 'image',
+            altUrlName: 'image_url',
+            label: 'Sumber Gambar (File Upload / URL)',
+            type: 'file_or_url',
+            accept: 'image/*',
+            required: true,
+            placeholder: 'https://...',
+            hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
+          }
+        ]
+      }
+    ];
+
+    let state = {
+      selectedCategory: 'ALL',
+      searchQuery: '',
+      activeToolId: null,
+      lastRawOutput: '',
+      lastObjectUrl: null
+    };
+
+    const sidebar = document.getElementById('sidebar');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const navDashboardBtn = document.getElementById('navDashboardBtn');
+    const totalToolsChip = document.getElementById('totalToolsChip');
+    const sidebarCategoryList = document.getElementById('sidebarCategoryList');
+    const sidebarToolList = document.getElementById('sidebarToolList');
+    const dashboardView = document.getElementById('dashboardView');
+    const detailView = document.getElementById('detailView');
+    const searchToolsInput = document.getElementById('searchToolsInput');
+    const clearFilterBtn = document.getElementById('clearFilterBtn');
+    const statsGrid = document.getElementById('statsGrid');
+    const categoryPillsBar = document.getElementById('categoryPillsBar');
+    const toolsGrid = document.getElementById('toolsGrid');
+    const backToDashboardBtn = document.getElementById('backToDashboardBtn');
+
+    async function checkServerHealth() {
+      const dot = document.getElementById('serverStatusDot');
+      const txt = document.getElementById('serverStatusText');
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        if (res.ok && data.status) {
+          dot.classList.add('online');
+          txt.textContent = `ONLINE • ${data.endpoints ? data.endpoints.length : TOOLS_SCHEMA.length} ROUTES`;
+        } else {
+          txt.textContent = 'API ERROR';
+        }
+      } catch (e) {
+        txt.textContent = 'OFFLINE';
+      }
+    }
+
+    function getCategories() {
+      const map = new Map();
+      TOOLS_SCHEMA.forEach(t => {
+        map.set(t.category, (map.get(t.category) || 0) + 1);
+      });
+      return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
+    }
+
+    function getFilteredTools() {
+      return TOOLS_SCHEMA.filter(t => {
+        const matchCat = state.selectedCategory === 'ALL' || t.category === state.selectedCategory;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchQuery = !q ||
+          t.name.toLowerCase().includes(q) ||
+          t.endpoint.toLowerCase().includes(q) ||
+          t.description.toLowerCase().includes(q) ||
+          t.category.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+    }
+
+    function renderSidebar() {
+      totalToolsChip.textContent = TOOLS_SCHEMA.length;
+      const categories = getCategories();
+
+      sidebarCategoryList.innerHTML = `
+        <button type="button" class="nav-btn ${state.selectedCategory === 'ALL' && !state.activeToolId ? 'active' : ''}" data-cat="ALL">
+          <span>Semua Kategori</span>
+          <span class="count-chip">${TOOLS_SCHEMA.length}</span>
+        </button>
+        ${categories.map(c => `
+          <button type="button" class="nav-btn ${state.selectedCategory === c.name && !state.activeToolId ? 'active' : ''}" data-cat="${c.name}">
+            <span>${c.name}</span>
+            <span class="count-chip">${c.count}</span>
+          </button>
+        `).join('')}
+      `;
+
+      sidebarCategoryList.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCategory = btn.dataset.cat;
+          showDashboard();
+          sidebar.classList.remove('open');
+        });
+      });
+
+      sidebarToolList.innerHTML = TOOLS_SCHEMA.map(t => `
+        <button type="button" class="sidebar-tool-item ${state.activeToolId === t.id ? 'active' : ''}" data-tool-id="${t.id}">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${t.name}</span>
+          <span class="method-badge ${t.method === 'GET' ? 'method-get' : 'method-post'}">${t.method}</span>
+        </button>
+      `).join('');
+
+      sidebarToolList.querySelectorAll('.sidebar-tool-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openToolDetail(btn.dataset.toolId);
+          sidebar.classList.remove('open');
+        });
+      });
+    }
+
+    function renderDashboard() {
+      const categories = getCategories();
+      const getCount = TOOLS_SCHEMA.filter(t => t.method === 'GET').length;
+      const postCount = TOOLS_SCHEMA.filter(t => t.method === 'POST').length;
+
+      statsGrid.innerHTML = `
+        <div class="stat-card yellow">
+          <div class="stat-label">Total Endpoint Aktif</div>
+          <div class="stat-value">${TOOLS_SCHEMA.length}</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Kategori Fungsi</div>
+          <div class="stat-value">${categories.length}</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">GET / POST Routes</div>
+          <div class="stat-value">${getCount} / ${postCount}</div>
+        </div>
+      `;
+
+      categoryPillsBar.innerHTML = `
+        <button type="button" class="cat-pill ${state.selectedCategory === 'ALL' ? 'active' : ''}" data-cat="ALL">
+          Semua (${TOOLS_SCHEMA.length})
+        </button>
+        ${categories.map(c => `
+          <button type="button" class="cat-pill ${state.selectedCategory === c.name ? 'active' : ''}" data-cat="${c.name}">
+            ${c.name} (${c.count})
+          </button>
+        `).join('')}
+      `;
+
+      categoryPillsBar.querySelectorAll('.cat-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.selectedCategory = pill.dataset.cat;
+          renderSidebar();
+          renderDashboard();
+        });
+      });
+
+      const filtered = getFilteredTools();
+      if (filtered.length === 0) {
+        toolsGrid.innerHTML = `
+          <div class="panel" style="grid-column: 1 / -1;">
+            <div class="panel-body" style="text-align:center; padding:32px;">
+              <h3 style="margin:0 0 8px;">Tidak ada tool yang cocok</h3>
+              <p style="margin:0 0 14px;">Coba ubah kata kunci pencarian atau pilih kategori lain.</p>
+              <button type="button" class="btn btn-yellow" id="emptyResetBtn">Reset Pencarian</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('emptyResetBtn').addEventListener('click', resetFilters);
+        return;
+      }
+
+      toolsGrid.innerHTML = filtered.map(tool => `
+        <article class="tool-card">
+          <div>
+            <div class="tool-card-top">
+              <span class="cat-tag">${tool.category}</span>
+              <span class="method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}">${tool.method}</span>
+            </div>
+            <h3 class="tool-title">${tool.name}</h3>
+            <p class="tool-desc">${tool.description}</p>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="endpoint-line mono">${tool.endpoint}</div>
+            <button type="button" class="btn btn-yellow open-tool-btn" data-tool-id="${tool.id}">
+              Buka Tool →
+            </button>
+          </div>
+        </article>
+      `).join('');
+
+      toolsGrid.querySelectorAll('.open-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => openToolDetail(btn.dataset.toolId));
+      });
+    }
+
+    function showDashboard() {
+      state.activeToolId = null;
+      navDashboardBtn.classList.add('active');
+      dashboardView.classList.remove('hidden');
+      detailView.classList.add('hidden');
+      renderSidebar();
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      state.selectedCategory = 'ALL';
+      state.searchQuery = '';
+      searchToolsInput.value = '';
+      renderSidebar();
+      renderDashboard();
+    }
+
+    function openToolDetail(toolId) {
+      const tool = TOOLS_SCHEMA.find(t => t.id === toolId);
+      if (!tool) return;
+
+      state.activeToolId = tool.id;
+      navDashboardBtn.classList.remove('active');
+      dashboardView.classList.add('hidden');
+      detailView.classList.remove('hidden');
+      renderSidebar();
+
+      document.getElementById('detailCategoryTag').textContent = tool.category;
+      const mBadge = document.getElementById('detailMethodBadge');
+      mBadge.textContent = tool.method;
+      mBadge.className = `method-badge ${tool.method === 'GET' ? 'method-get' : 'method-post'}`;
+      document.getElementById('detailTitle').textContent = tool.name;
+      document.getElementById('detailDescription').textContent = tool.description;
+      document.getElementById('detailEndpointUrl').textContent = `${tool.method} ${tool.endpoint}`;
+      document.getElementById('paramCountLabel').textContent = `${tool.params.length} parameter`;
+
+      resetResultViewer();
+
+      const container = document.getElementById('dynamicFieldsContainer');
+      container.innerHTML = tool.params.map((p, idx) => {
+        const badge = p.required ? '<span class="req-badge">WAJIB</span>' : '<span class="opt-badge">OPSIONAL</span>';
+
+        if (p.type === 'file_or_url') {
+          return `
+            <div class="form-group" data-param-type="file_or_url" data-name="${p.name}" data-alt-url="${p.altUrlName}">
+              <div class="form-label">
+                <span>${p.label}</span>
+                ${badge}
+              </div>
+              <div class="mode-switch">
+                <button type="button" class="tab-btn active mode-toggle" data-target="file-${idx}" data-hide="url-${idx}">Upload File</button>
+                <button type="button" class="tab-btn mode-toggle" data-target="url-${idx}" data-hide="file-${idx}">Pakai Image URL</button>
+              </div>
+              <div id="file-${idx}">
+                <input type="file" id="field_${p.name}" name="${p.name}" accept="${p.accept || '*/*'}" class="input" />
+              </div>
+              <div id="url-${idx}" class="hidden">
+                <input type="url" id="field_${p.altUrlName}" name="${p.altUrlName}" placeholder="${p.placeholder || ''}" class="input" />
+              </div>
+              <div class="form-hint">${p.hint || ''}</div>
+            </div>
+          `;
+        }
+
+        if (p.type === 'file_or_textarea') {
+          return `
+            <div class="form-group" data-param-type="file_or_textarea" data-name="${p.name}" data-alt-text="${p.altTextName}">
+              <div class="form-label">
+                <span>${p.label}</span>
+                ${badge}
+              </div>
+              <div class="mode-switch">
+                <button type="button" class="tab-btn active mode-toggle" data-target="text-${idx}" data-hide="file-${idx}">Paste Kode SVG</button>
+                <button type="button" class="tab-btn mode-toggle" data-target="file-${idx}" data-hide="text-${idx}">Upload File .SVG</button>
+              </div>
+              <div id="text-${idx}">
+                <textarea id="field_${p.altTextName}" name="${p.altTextName}" placeholder="${escapeHtml(p.placeholder || '')}" class="textarea"></textarea>
+              </div>
+              <div id="file-${idx}" class="hidden">
+                <input type="file" id="field_${p.name}" name="${p.name}" accept="${p.accept || '*/*'}" class="input" />
+              </div>
+              <div class="form-hint">${p.hint || ''}</div>
+            </div>
+          `;
+        }
+
+        if (p.type === 'select') {
+          return `
+            <div class="form-group">
+              <label class="form-label" for="field_${p.name}">
+                <span>${p.label}</span>
+                ${badge}
+              </label>
+              <select id="field_${p.name}" name="${p.name}" class="select">
+                ${p.options.map(opt => `<option value="${opt.value}" ${String(p.defaultValue) === String(opt.value) ? 'selected' : ''}>${opt.label}</option>`).join('')}
+              </select>
+              <div class="form-hint">${p.hint || ''}</div>
+            </div>
+          `;
+        }
+
+        if (p.type === 'color') {
+          return `
+            <div class="form-group">
+              <label class="form-label" for="field_${p.name}">
+                <span>${p.label}</span>
+                ${badge}
+              </label>
+              <div style="display:flex; gap:10px; align-items:center;">
+                <input type="color" id="picker_${p.name}" value="${p.defaultValue || '#000000'}" style="width:56px; height:44px; border:var(--border); border-radius:6px; cursor:pointer; background:#fff;" />
+                <input type="text" id="field_${p.name}" name="${p.name}" value="${p.defaultValue || '#000000'}" class="input mono" />
+              </div>
+              <div class="form-hint">${p.hint || ''}</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="form-group">
+            <label class="form-label" for="field_${p.name}">
+              <span>${p.label}</span>
+              ${badge}
+            </label>
+            <input
+              type="${p.type || 'text'}"
+              id="field_${p.name}"
+              name="${p.name}"
+              value="${p.defaultValue !== undefined ? p.defaultValue : ''}"
+              placeholder="${p.placeholder || ''}"
+              ${p.min !== undefined ? `min="${p.min}"` : ''}
+              ${p.max !== undefined ? `max="${p.max}"` : ''}
+              ${p.required ? 'required' : ''}
+              class="input"
+            />
+            <div class="form-hint">${p.hint || ''}</div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.mode-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const parent = btn.closest('.mode-switch');
+          parent.querySelectorAll('.mode-toggle').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.target).classList.remove('hidden');
+          document.getElementById(btn.dataset.hide).classList.add('hidden');
+        });
+      });
+
+      tool.params.filter(p => p.type === 'color').forEach(p => {
+        const picker = document.getElementById(`picker_${p.name}`);
+        const text = document.getElementById(`field_${p.name}`);
+        picker.addEventListener('input', () => { text.value = picker.value; });
+        text.addEventListener('input', () => {
+          if (/^#[0-9A-Fa-f]{6}$/.test(text.value)) picker.value = text.value;
+        });
+      });
+    }
+
+    function resetResultViewer() {
+      if (state.lastObjectUrl) {
+        URL.revokeObjectURL(state.lastObjectUrl);
+        state.lastObjectUrl = null;
+      }
+      state.lastRawOutput = '';
+      const alertBox = document.getElementById('statusAlert');
+      alertBox.className = 'alert-box alert-info';
+      alertBox.innerHTML = 'Isi parameter lalu tekan <strong>Execute API</strong> untuk menjalankan endpoint asli.';
+      document.getElementById('responseMetaLabel').textContent = 'READY';
+      document.getElementById('visualResultContainer').innerHTML = '';
+      document.getElementById('jsonResultContainer').textContent = '{}';
+      document.getElementById('downloadOutputBtn').classList.add('hidden');
+    }
+
+    document.getElementById('dynamicToolForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tool = TOOLS_SCHEMA.find(t => t.id === state.activeToolId);
+      if (!tool) return;
+
+      const executeBtn = document.getElementById('executeBtn');
+      const alertBox = document.getElementById('statusAlert');
+      const metaLabel = document.getElementById('responseMetaLabel');
+      const visualContainer = document.getElementById('visualResultContainer');
+      const jsonContainer = document.getElementById('jsonResultContainer');
+      const downloadBtn = document.getElementById('downloadOutputBtn');
+
+      if (state.lastObjectUrl) {
+        URL.revokeObjectURL(state.lastObjectUrl);
+        state.lastObjectUrl = null;
+      }
+      downloadBtn.classList.add('hidden');
+
+      let fetchUrl = tool.endpoint;
+      let fetchOptions = { method: tool.method };
+
+      try {
+        if (tool.method === 'GET') {
+          const qs = new URLSearchParams();
+          for (const p of tool.params) {
+            const val = document.getElementById(`field_${p.name}`)?.value?.trim();
+            if (p.required && !val) {
+              throw new Error(`Parameter wajib "${p.name}" belum diisi.`);
+            }
+            if (val !== undefined && val !== '') {
+              qs.set(p.name, val);
+            }
+          }
+          const queryString = qs.toString();
+          if (queryString) fetchUrl += `?${queryString}`;
+        } else if (tool.method === 'POST') {
+          let hasFile = false;
+          for (const p of tool.params) {
+            if (p.type === 'file_or_url' || p.type === 'file_or_textarea') {
+              const fileInput = document.getElementById(`field_${p.name}`);
+              if (fileInput && fileInput.files && fileInput.files.length > 0) {
+                hasFile = true;
+              }
+            }
+          }
+
+          if (hasFile) {
+            const formData = new FormData();
+            for (const p of tool.params) {
+              if (p.type === 'file_or_url' || p.type === 'file_or_textarea') {
+                const fileInput = document.getElementById(`field_${p.name}`);
+                if (fileInput?.files?.[0]) {
+                  formData.append(p.name, fileInput.files[0]);
+                }
+              } else {
+                const val = document.getElementById(`field_${p.name}`)?.value;
+                if (val !== undefined && val !== '') formData.append(p.name, val);
+              }
+            }
+            fetchOptions.body = formData;
+          } else {
+            const payload = {};
+            for (const p of tool.params) {
+              if (p.type === 'file_or_url') {
+                const urlVal = document.getElementById(`field_${p.altUrlName}`)?.value?.trim();
+                if (p.required && !urlVal) {
+                  throw new Error('Silakan upload file gambar atau masukkan URL gambar.');
+                }
+                if (urlVal) payload[p.altUrlName] = urlVal;
+              } else if (p.type === 'file_or_textarea') {
+                const txtVal = document.getElementById(`field_${p.altTextName}`)?.value?.trim();
+                if (p.required && !txtVal) {
+                  throw new Error('Silakan upload file .svg atau tempel kode SVG.');
+                }
+                if (txtVal) payload[p.altTextName] = txtVal;
+              } else {
+                const val = document.getElementById(`field_${p.name}`)?.value;
+                if (p.required && !val) throw new Error(`Field "${p.name}" wajib diisi.`);
+                if (val !== undefined && val !== '') payload[p.name] = val;
+              }
+            }
+            fetchOptions.headers = { 'Content-Type': 'application/json' };
+            fetchOptions.body = JSON.stringify(payload);
+          }
+        }
+      } catch (validationErr) {
+        alertBox.className = 'alert-box alert-error';
+        alertBox.textContent = `Validasi Gagal: ${validationErr.message}`;
+        return;
+      }
+
+      executeBtn.disabled = true;
+      executeBtn.innerHTML = '<span class="loader"></span> Memproses...';
+      alertBox.className = 'alert-box alert-info';
+      alertBox.textContent = `Mengirim request ${tool.method} ke ${fetchUrl} ...`;
+      metaLabel.textContent = 'LOADING...';
+
+      const startTime = performance.now();
+
+      try {
+        const response = await fetch(fetchUrl, fetchOptions);
+        const duration = Math.round(performance.now() - startTime);
+        const contentType = response.headers.get('content-type') || '';
+
+        metaLabel.textContent = `HTTP ${response.status} • ${duration}ms`;
+
+        if (contentType.includes('image/')) {
+          const blob = await response.blob();
+          const objUrl = URL.createObjectURL(blob);
+          state.lastObjectUrl = objUrl;
+          state.lastRawOutput = `[Binary Image: ${contentType}, ${blob.size} bytes]`;
+
+          alertBox.className = 'alert-box alert-info';
+          alertBox.textContent = `Berhasil! Gambar diproses (${(blob.size / 1024).toFixed(1)} KB) dalam ${duration}ms.`;
+
+          visualContainer.innerHTML = `
+            <div class="preview-frame">
+              <img src="${objUrl}" alt="Upscaled Result" />
+            </div>
+          `;
+          jsonContainer.textContent = JSON.stringify({
+            status: true,
+            content_type: contentType,
+            size_bytes: blob.size,
+            preview_url: objUrl
+          }, null, 2);
+
+          downloadBtn.href = objUrl;
+          const ext = contentType.split('/')[1]?.split(';')[0] || 'png'; downloadBtn.download = `${tool.id}_result.${ext}`; downloadBtn.textContent = `Download .${ext.toUpperCase()}`;
+          downloadBtn.textContent = 'Download PNG';
+          downloadBtn.classList.remove('hidden');
+          return;
+        }
+
+        const data = await response.json();
+        const prettyJson = JSON.stringify(data, null, 2);
+        state.lastRawOutput = prettyJson;
+        jsonContainer.textContent = prettyJson;
+
+        if (!response.ok || data.status === false) {
+          alertBox.className = 'alert-box alert-error';
+          alertBox.textContent = `Error (${response.status}): ${data.error || 'Terjadi kesalahan pada endpoint'}`;
+          visualContainer.innerHTML = '';
+          return;
+        }
+
+        alertBox.className = 'alert-box alert-info';
+        alertBox.textContent = `Sukses (${response.status}) dalam ${duration}ms.`;
+        renderRichVisual(tool, data, visualContainer, downloadBtn);
+      } catch (err) {
+        alertBox.className = 'alert-box alert-error';
+        alertBox.textContent = `Network / Fetch Error: ${err.message}`;
+        metaLabel.textContent = 'FAILED';
+      } finally {
+        executeBtn.disabled = false;
+        executeBtn.innerHTML = '▶ Execute API';
+      }
+    });
+
+    function renderRichVisual(tool, data, container, downloadBtn) {
+      if (tool.id === 'pinterest-search' && Array.isArray(data.results)) {
+        if (data.results.length === 0) {
+          container.innerHTML = '<p>Tidak ditemukan hasil pin untuk kata kunci tersebut.</p>';
+          return;
+        }
+        container.innerHTML = `
+          <div style="margin-bottom:10px; font-weight:800;">Ditemukan ${data.count} pin untuk "${escapeHtml(data.query)}"</div>
+          <div class="result-cards">
+            ${data.results.map(item => `
+              <div class="media-card">
+                <img class="media-thumb" src="${item.image_736x || item.image_orig}" alt="${escapeHtml(item.title)}" loading="lazy" />
+                <div class="media-body">
+                  <div class="media-title">${escapeHtml(item.title)}</div>
+                  <div class="mono" style="font-size:11px; color:#555;">${item.width || '?'}x${item.height || '?'} • @${escapeHtml(item.pinner || 'user')}</div>
+                  <div style="display:flex; gap:6px;">
+                    <a href="${item.image_orig}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow" style="flex:1;">Orig HD</a>
+                    <a href="${item.pin_url}" target="_blank" rel="noopener" class="btn btn-sm" style="flex:1;">Pin</a>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'pinterest-download') {
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="preview-frame">
+              ${data.video_url
+                ? `<video src="${data.video_url}" controls style="max-width:100%; max-height:360px;"></video>`
+                : `<img src="${data.image_url || data.download_url}" alt="${escapeHtml(data.title)}" />`
+              }
+            </div>
+            <table class="kv-table">
+              <tr><th>Judul</th><td>${escapeHtml(data.title || '-')}</td></tr>
+              <tr><th>Tipe Media</th><td><strong>${escapeHtml(data.type || '-')}</strong></td></tr>
+              <tr><th>Download URL</th><td><a href="${data.download_url}" target="_blank" rel="noopener">${escapeHtml(data.download_url || '-')}</a></td></tr>
+            </table>
+          </div>
+        `;
+        if (data.download_url) {
+          downloadBtn.href = data.download_url;
+          downloadBtn.target = '_blank';
+          downloadBtn.removeAttribute('download');
+          downloadBtn.textContent = 'Buka Media Asli ↗';
+          downloadBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (tool.id === 'youtube-search' && Array.isArray(data.results)) {
+        container.innerHTML = `
+          <div class="result-cards">
+            ${data.results.map(v => `
+              <div class="media-card">
+                <img class="media-thumb" src="${v.thumbnail}" alt="${escapeHtml(v.title)}" loading="lazy" />
+                <div class="media-body">
+                  <div class="media-title">${escapeHtml(v.title)}</div>
+                  <div class="mono" style="font-size:11px; color:#444;">${escapeHtml(v.author || '')} • ${escapeHtml(v.duration || '')}</div>
+                  <div style="display:flex; gap:6px;">
+                    <a href="${v.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow" style="flex:1;">Tonton</a>
+                    <button type="button" class="btn btn-sm btn-blue quick-yt-dl" data-yt-url="${v.url}" style="flex:1;">Ambil Format</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        container.querySelectorAll('.quick-yt-dl').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openToolDetail('youtube-download');
+            document.getElementById('field_url').value = btn.dataset.ytUrl;
+          });
+        });
+        return;
+      }
+
+      if (tool.id === 'youtube-download') {
+        const formats = Array.isArray(data.formats) ? data.formats : [];
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div style="display:flex; gap:12px; align-items:center; border:2px solid var(--ink); padding:10px; border-radius:8px; background:var(--bg-cream);">
+              ${data.thumbnail ? `<img src="${data.thumbnail}" style="width:110px; height:68px; object-fit:cover; border:2px solid var(--ink); border-radius:6px;" />` : ''}
+              <div>
+                <div style="font-weight:800; font-size:15px;">${escapeHtml(data.title || '-')}</div>
+                <div class="mono" style="font-size:12px;">Channel: ${escapeHtml(data.author || '-')} • Durasi: ${data.lengthSeconds || 0}s</div>
+              </div>
+            </div>
+            <div style="overflow-x:auto; max-height:360px;">
+              <table class="kv-table">
+                <thead>
+                  <tr>
+                    <th>Quality</th>
+                    <th>Container</th>
+                    <th>Stream</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${formats.map(f => `
+                    <tr>
+                      <td><strong>${escapeHtml(f.qualityLabel || (f.audioBitrate ? f.audioBitrate + ' kbps' : 'Audio'))}</strong></td>
+                      <td class="mono">${escapeHtml(f.container || '-')}</td>
+                      <td class="mono">${f.hasVideo ? 'Video' : ''}${f.hasVideo && f.hasAudio ? '+' : ''}${f.hasAudio ? 'Audio' : ''}</td>
+                      <td><a href="${f.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Buka Stream ↗</a></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'alightmotion-preset') {
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Preset Thumbnail" /></div>` : ''}
+            <table class="kv-table">
+              <tr><th>Judul Preset</th><td>${escapeHtml(data.title || '-')}</td></tr>
+              <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
+              <tr><th>Project ID</th><td class="mono">${escapeHtml(data.project_id || '-')}</td></tr>
+              <tr><th>Share URL</th><td><a href="${data.share_url}" target="_blank" rel="noopener">${escapeHtml(data.share_url || '-')}</a></td></tr>
+              <tr><th>Deep Link</th><td class="mono">${data.deep_link ? `<a href="${data.deep_link}">${escapeHtml(data.deep_link)}</a>` : '-'}</td></tr>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'image-to-svg' && data.svg) {
+        const svgBlob = new Blob([data.svg], { type: 'image/svg+xml' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+        state.lastObjectUrl = svgUrl;
+
+        downloadBtn.href = svgUrl;
+        downloadBtn.download = 'vectorized.svg';
+        downloadBtn.textContent = 'Download .SVG';
+        downloadBtn.classList.remove('hidden');
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="preview-frame">${data.svg}</div>
+            <pre class="json-box" style="max-height:220px;">${escapeHtml(data.svg)}</pre>
+          </div>
+        `;
+        return;
+      }
+
+      if ((tool.id === 'svg-to-am-xml' || tool.id === 'image-to-am-xml') && data.xml) {
+        const xmlBlob = new Blob([data.xml], { type: 'application/xml' });
+        const xmlUrl = URL.createObjectURL(xmlBlob);
+        state.lastObjectUrl = xmlUrl;
+
+        downloadBtn.href = xmlUrl;
+        downloadBtn.download = `${data.title || 'preset'}.xml`;
+        downloadBtn.textContent = 'Download .XML';
+        downloadBtn.classList.remove('hidden');
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.svg ? `<div class="preview-frame">${data.svg}</div>` : ''}
+            <div style="font-weight:800;">Output Alight Motion XML (${escapeHtml(data.title || 'Preset')}):</div>
+            <pre class="json-box" style="max-height:340px;">${escapeHtml(data.xml)}</pre>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-unshorten') {
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Original URL</th><td class="mono">${escapeHtml(data.original_url || '-')}</td></tr>
+            <tr><th>Resolved URL</th><td class="mono"><a href="${data.resolved_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.resolved_url || '-')}</strong></a></td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tiktok-download') {
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="preview-frame">
+              ${data.video_hd
+                ? `<video src="${data.video_hd}" poster="${data.cover || ''}" controls style="max-width:100%; max-height:360px;"></video>`
+                : (data.cover ? `<img src="${data.cover}" alt="Cover" />` : '')
+              }
+            </div>
+            <table class="kv-table">
+              <tr><th>Judul</th><td>${escapeHtml(data.title || '-')}</td></tr>
+              <tr><th>Author</th><td>${escapeHtml(data.author?.nickname || '-')} (@${escapeHtml(data.author?.unique_id || '-')})</td></tr>
+              <tr><th>Video HD (No WM)</th><td><a href="${data.video_hd}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Download HD MP4 ↗</a></td></tr>
+              ${data.music_url ? `<tr><th>Audio / Music</th><td><a href="${data.music_url}" target="_blank" rel="noopener" class="btn btn-sm btn-blue">Download Audio ↗</a></td></tr>` : ''}
+            </table>
+          </div>
+        `;
+        if (data.video_hd) {
+          downloadBtn.href = data.video_hd;
+          downloadBtn.target = '_blank';
+          downloadBtn.removeAttribute('download');
+          downloadBtn.textContent = 'Download Video HD ↗';
+          downloadBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (tool.id === 'tools-web-meta') {
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.og_image ? `<div class="preview-frame"><img src="${data.og_image}" alt="OG Image" /></div>` : ''}
+            <table class="kv-table">
+              <tr><th>Title</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
+              <tr><th>Description</th><td>${escapeHtml(data.description || '-')}</td></tr>
+              <tr><th>Final URL</th><td class="mono"><a href="${data.url}" target="_blank" rel="noopener">${escapeHtml(data.url || '-')}</a></td></tr>
+              <tr><th>Site Name</th><td>${escapeHtml(data.site_name || '-')}</td></tr>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-github-repo') {
+        const files = Array.isArray(data.root_files) ? data.root_files : [];
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <table class="kv-table">
+              <tr><th>Repository</th><td><a href="${data.html_url}" target="_blank" rel="noopener"><strong>${escapeHtml(data.full_name || '-')}</strong></a></td></tr>
+              <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
+              <tr><th>Bahasa / Branch</th><td class="mono">${escapeHtml(data.language || '-')} • ${escapeHtml(data.default_branch || 'main')}</td></tr>
+              <tr><th>Statistik</th><td class="mono">⭐ ${data.stars ?? 0} • 🍴 ${data.forks ?? 0}</td></tr>
+            </table>
+            ${files.length ? `
+              <div style="font-weight:800;">Isi Root Direktori (${files.length} item):</div>
+              <table class="kv-table">
+                <thead><tr><th>Nama</th><th>Tipe</th><th>Ukuran</th></tr></thead>
+                <tbody>
+                  ${files.map(f => `<tr><td class="mono">${escapeHtml(f.name)}</td><td>${escapeHtml(f.type)}</td><td class="mono">${f.size} B</td></tr>`).join('')}
+                </tbody>
+              </table>
+            ` : ''}
+          </div>
+        `;
+        if (data.zip_url) {
+          downloadBtn.href = data.zip_url;
+          downloadBtn.target = '_blank';
+          downloadBtn.removeAttribute('download');
+          downloadBtn.textContent = 'Download ZIP ↗';
+          downloadBtn.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (tool.id === 'tools-npm-info') {
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Package</th><td><strong>${escapeHtml(data.name || '-')}</strong> <span class="mono">v${escapeHtml(data.version || '-')}</span></td></tr>
+            <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
+            <tr><th>Lisensi</th><td class="mono">${escapeHtml(data.license || '-')}</td></tr>
+            <tr><th>Tarball</th><td>${data.tarball ? `<a href="${data.tarball}" target="_blank" rel="noopener">${escapeHtml(data.tarball)}</a>` : '-'}</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-dns-lookup' && data.records) {
+        const entries = Object.entries(data.records);
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Domain</th><td class="mono"><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>
+            ${entries.map(([type, vals]) => `
+              <tr>
+                <th>${escapeHtml(type)}</th>
+                <td class="mono">${Array.isArray(vals) && vals.length ? escapeHtml(JSON.stringify(vals)) : '<span style="color:#666;">(kosong)</span>'}</td>
+              </tr>
+            `).join('')}
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-ip-info') {
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>IP Address</th><td class="mono"><strong>${escapeHtml(data.ip || '-')}</strong> (${escapeHtml(data.type || '-')})</td></tr>
+            <tr><th>Lokasi</th><td>${escapeHtml(data.city || '-')}, ${escapeHtml(data.region || '-')}, ${escapeHtml(data.country || '-')} (${escapeHtml(data.country_code || '-')})</td></tr>
+            <tr><th>Koordinat</th><td class="mono">${data.latitude ?? '-'}, ${data.longitude ?? '-'}</td></tr>
+            <tr><th>Timezone</th><td class="mono">${escapeHtml(data.timezone || '-')}</td></tr>
+            <tr><th>ISP / Org</th><td>${escapeHtml(data.isp || '-')} • ${escapeHtml(data.org || '-')} (AS${data.asn || '-'})</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-currency') {
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Konversi</th><td><strong>${data.amount} ${escapeHtml(data.from)} = ${data.converted} ${escapeHtml(data.to)}</strong></td></tr>
+            <tr><th>Kurs (Rate)</th><td class="mono">1 ${escapeHtml(data.from)} = ${data.rate} ${escapeHtml(data.to)}</td></tr>
+            <tr><th>Update Terakhir</th><td class="mono">${escapeHtml(data.last_update_utc || '-')}</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-image-inspect') {
+        const hex = data.dominant_color?.hex || '#000000';
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Format & Dimensi</th><td class="mono"><strong>${escapeHtml((data.format || '').toUpperCase())}</strong> • ${data.width} × ${data.height} px</td></tr>
+            <tr><th>Warna Dominan</th><td class="mono"><span style="display:inline-block; width:16px; height:16px; background:${hex}; border:2px solid #111; vertical-align:middle; margin-right:6px;"></span><strong>${escapeHtml(hex)}</strong> (rgb: ${data.dominant_color?.rgb?.r}, ${data.dominant_color?.rgb?.g}, ${data.dominant_color?.rgb?.b})</td></tr>
+            <tr><th>Color Space / Alpha</th><td class="mono">${escapeHtml(data.space || '-')} • ${data.channels} ch • Alpha: ${data.has_alpha ? 'Ya' : 'Tidak'}</td></tr>
+            <tr><th>Ukuran File</th><td class="mono">${data.size_bytes} bytes</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      container.innerHTML = `<pre class="json-box">${escapeHtml(JSON.stringify(data, null, 2))}</pre>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.getElementById('viewerTabs').querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('viewerTabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (btn.dataset.tab === 'visual') {
+          document.getElementById('visualResultContainer').classList.remove('hidden');
+          document.getElementById('jsonResultContainer').classList.add('hidden');
+        } else {
+          document.getElementById('visualResultContainer').classList.add('hidden');
+          document.getElementById('jsonResultContainer').classList.remove('hidden');
+        }
+      });
+    });
+
+    document.getElementById('copyResponseBtn').addEventListener('click', async () => {
+      if (!state.lastRawOutput) return;
+      try {
+        await navigator.clipboard.writeText(state.lastRawOutput);
+        const btn = document.getElementById('copyResponseBtn');
+        const old = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      } catch (_) {}
+    });
+
+    document.getElementById('resetFormBtn').addEventListener('click', () => {
+      if (state.activeToolId) openToolDetail(state.activeToolId);
+    });
+
+    mobileMenuBtn.addEventListener('click', () => sidebar.classList.toggle('open'));
+    navDashboardBtn.addEventListener('click', () => {
+      showDashboard();
+      sidebar.classList.remove('open');
+    });
+    backToDashboardBtn.addEventListener('click', showDashboard);
+    searchToolsInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderDashboard();
+    });
+    clearFilterBtn.addEventListener('click', resetFilters);
+
+    checkServerHealth();
+    renderSidebar();
+    renderDashboard();
+  </script>
+</body>
+</html>
