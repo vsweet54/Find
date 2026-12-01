@@ -1060,12 +1060,11 @@
         category: 'Alight Motion & Vector',
         method: 'POST',
         endpoint: '/api/convert/image-to-am-xml',
-        description: 'Ubah gambar JPG/PNG langsung menjadi file XML preset Alight Motion.',
+        description: 'Ubah gambar JPG/PNG menjadi layer vektor multi-warna XML untuk Alight Motion.',
         params: [
           { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
           { name: 'title', label: 'Nama Proyek', type: 'text', required: false, defaultValue: 'Image_To_AM_Preset', placeholder: 'Nama proyek' },
-          { name: 'color', label: 'Warna Layer', type: 'color', required: false, defaultValue: '#ffffff' },
-          { name: 'threshold', label: 'Sensitivitas Tracing', type: 'number', required: false, defaultValue: 128, min: 0, max: 255 }
+          { name: 'colors', label: 'Jumlah Lapisan Warna (2 - 8)', type: 'number', required: false, defaultValue: 5, min: 2, max: 8, hint: 'Semakin banyak lapisan warna, semakin mirip detail asli gambar.' }
         ]
       },
       {

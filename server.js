@@ -348,6 +348,14 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     if (c === 'red') return '#ffff0000';
     if (c === 'green') return '#ff008000';
     if (c === 'blue') return '#ff0000ff';
+    const rgbMatch = c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+    if (rgbMatch) {
+      const r = Math.min(255, Number(rgbMatch[1])).toString(16).padStart(2, '0');
+      const g = Math.min(255, Number(rgbMatch[2])).toString(16).padStart(2, '0');
+      const b = Math.min(255, Number(rgbMatch[3])).toString(16).padStart(2, '0');
+      const a = rgbMatch[4] !== undefined ? Math.round(Math.min(1, Math.max(0, Number(rgbMatch[4]))) * 255).toString(16).padStart(2, '0') : 'ff';
+      return '#' + a + r + g + b;
+    }
     if (c.startsWith('#')) {
       const hex = c.slice(1);
       if (hex.length === 3) {
@@ -370,28 +378,166 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     return null;
   }
 
-  function samplePathPolygons(d) {
+  function parseTransformAttr(transformStr) {
+    let tx = 0, ty = 0, sx = 1, sy = 1;
+    if (!transformStr) return { tx, ty, sx, sy };
+    const tMatch = transformStr.match(/translate\(([^)]+)\)/i);
+    if (tMatch) {
+      const parts = tMatch[1].trim().split(/[\s,]+/).map(Number);
+      if (Number.isFinite(parts[0])) tx = parts[0];
+      if (Number.isFinite(parts[1])) ty = parts[1];
+    }
+    const sMatch = transformStr.match(/scale\(([^)]+)\)/i);
+    if (sMatch) {
+      const parts = sMatch[1].trim().split(/[\s,]+/).map(Number);
+      if (Number.isFinite(parts[0])) sx = parts[0];
+      sy = Number.isFinite(parts[1]) ? parts[1] : sx;
+    }
+    return { tx, ty, sx, sy };
+  }
+
+  function getCumulativeTransform(el) {
+    let tx = 0, ty = 0, sx = 1, sy = 1;
+    const chain = [...$(el).parents().toArray().reverse(), el];
+    for (const node of chain) {
+      const t = parseTransformAttr($(node).attr('transform'));
+      tx += t.tx * sx;
+      ty += t.ty * sy;
+      sx *= t.sx;
+      sy *= t.sy;
+    }
+    return { tx, ty, sx, sy };
+  }
+
+  function splitSubpathsAbsolute(d) {
+    const result = [];
+    const tokens = d.match(/[MmZzLlHhVvCcSsQqTtAa]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
+    if (!tokens) return result;
+
+    let i = 0;
+    let cmd = '';
+    let cx = 0, cy = 0;
+    let startX = 0, startY = 0;
+    let currentSub = [];
+
+    const flushSub = () => {
+      if (currentSub.length) {
+        result.push(currentSub.join(' '));
+        currentSub = [];
+      }
+    };
+
+    const nextNum = () => Number(tokens[i++]);
+
+    while (i < tokens.length) {
+      if (/^[A-Za-z]$/.test(tokens[i])) {
+        cmd = tokens[i++];
+      }
+      if (cmd === 'M' || cmd === 'm') {
+        flushSub();
+        const x = nextNum(), y = nextNum();
+        cx = cmd === 'm' ? cx + x : x;
+        cy = cmd === 'm' ? cy + y : y;
+        startX = cx; startY = cy;
+        currentSub.push(`M ${cx} ${cy}`);
+        cmd = cmd === 'm' ? 'l' : 'L';
+      } else if (cmd === 'L' || cmd === 'l') {
+        const x = nextNum(), y = nextNum();
+        cx = cmd === 'l' ? cx + x : x;
+        cy = cmd === 'l' ? cy + y : y;
+        currentSub.push(`L ${cx} ${cy}`);
+      } else if (cmd === 'H' || cmd === 'h') {
+        const x = nextNum();
+        cx = cmd === 'h' ? cx + x : x;
+        currentSub.push(`L ${cx} ${cy}`);
+      } else if (cmd === 'V' || cmd === 'v') {
+        const y = nextNum();
+        cy = cmd === 'v' ? cy + y : y;
+        currentSub.push(`L ${cx} ${cy}`);
+      } else if (cmd === 'C' || cmd === 'c') {
+        const x1 = nextNum(), y1 = nextNum(), x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
+        const ax1 = cmd === 'c' ? cx + x1 : x1;
+        const ay1 = cmd === 'c' ? cy + y1 : y1;
+        const ax2 = cmd === 'c' ? cx + x2 : x2;
+        const ay2 = cmd === 'c' ? cy + y2 : y2;
+        cx = cmd === 'c' ? cx + x : x;
+        cy = cmd === 'c' ? cy + y : y;
+        currentSub.push(`C ${ax1} ${ay1} ${ax2} ${ay2} ${cx} ${cy}`);
+      } else if (cmd === 'S' || cmd === 's') {
+        const x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
+        const ax2 = cmd === 's' ? cx + x2 : x2;
+        const ay2 = cmd === 's' ? cy + y2 : y2;
+        cx = cmd === 's' ? cx + x : x;
+        cy = cmd === 's' ? cy + y : y;
+        currentSub.push(`S ${ax2} ${ay2} ${cx} ${cy}`);
+      } else if (cmd === 'Q' || cmd === 'q') {
+        const x1 = nextNum(), y1 = nextNum(), x = nextNum(), y = nextNum();
+        const ax1 = cmd === 'q' ? cx + x1 : x1;
+        const ay1 = cmd === 'q' ? cy + y1 : y1;
+        cx = cmd === 'q' ? cx + x : x;
+        cy = cmd === 'q' ? cy + y : y;
+        currentSub.push(`Q ${ax1} ${ay1} ${cx} ${cy}`);
+      } else if (cmd === 'T' || cmd === 't') {
+        const x = nextNum(), y = nextNum();
+        cx = cmd === 't' ? cx + x : x;
+        cy = cmd === 't' ? cy + y : y;
+        currentSub.push(`T ${cx} ${cy}`);
+      } else if (cmd === 'A' || cmd === 'a') {
+        const rx = nextNum(), ry = nextNum(), rot = nextNum(), laf = nextNum(), sf = nextNum(), x = nextNum(), y = nextNum();
+        cx = cmd === 'a' ? cx + x : x;
+        cy = cmd === 'a' ? cy + y : y;
+        currentSub.push(`A ${rx} ${ry} ${rot} ${laf} ${sf} ${cx} ${cy}`);
+      } else if (cmd === 'Z' || cmd === 'z') {
+        cx = startX; cy = startY;
+        currentSub.push('Z');
+        flushSub();
+      } else {
+        i++;
+      }
+    }
+    flushSub();
+    return result;
+  }
+
+  function samplePathPolygons(d, elTransform) {
     const subpaths = [];
     try {
-      const props = new svgPathProperties(d);
-      const totalLen = props.getTotalLength();
-      if (!Number.isFinite(totalLen) || totalLen <= 0) return subpaths;
-
-      // Split into subpaths on M/m commands so holes/multi-part shapes stay clean
-      const rawSubDs = d.match(/[Mm][^Mm]*/g) || [d];
-      for (const subD of rawSubDs) {
-        const subProps = new svgPathProperties(subD.trim());
+      const absSubDs = splitSubpathsAbsolute(d);
+      for (const subD of absSubDs) {
+        const subProps = new svgPathProperties(subD);
         const len = subProps.getTotalLength();
         if (!Number.isFinite(len) || len <= 0.5) continue;
-        const steps = Math.min(220, Math.max(12, Math.ceil(len / 4)));
+        const steps = Math.min(280, Math.max(16, Math.ceil(len / 3)));
         const pts = [];
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+
         for (let i = 0; i < steps; i++) {
           const pt = subProps.getPointAtLength((i / steps) * len);
-          const nx = (pt.x - vbX) * scaleX - width / 2;
-          const ny = (pt.y - vbY) * scaleY - height / 2;
-          pts.push([Number(nx.toFixed(2)), Number(ny.toFixed(2))]);
+          const txPtX = pt.x * elTransform.sx + elTransform.tx;
+          const txPtY = pt.y * elTransform.sy + elTransform.ty;
+          const sceneX = (txPtX - vbX) * scaleX;
+          const sceneY = (txPtY - vbY) * scaleY;
+          if (sceneX < minX) minX = sceneX;
+          if (sceneY < minY) minY = sceneY;
+          if (sceneX > maxX) maxX = sceneX;
+          if (sceneY > maxY) maxY = sceneY;
+          pts.push([sceneX, sceneY]);
         }
-        if (pts.length >= 3) subpaths.push(pts);
+
+        if (pts.length >= 3) {
+          // Center each shape around its own bounding box center so Alight Motion location & pivot match the exact position
+          const centerX = (minX + maxX) / 2;
+          const centerY = (minY + maxY) / 2;
+          const localPts = pts.map(([sx, sy]) => [
+            Number((sx - centerX).toFixed(2)),
+            Number((sy - centerY).toFixed(2))
+          ]);
+          subpaths.push({
+            centerX: Number(centerX.toFixed(2)),
+            centerY: Number(centerY.toFixed(2)),
+            pts: localPts
+          });
+        }
       }
     } catch (_) {}
     return subpaths;
@@ -462,11 +608,12 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     const strokeWidth = parseFloat(extractStyleProp(el, 'stroke-width')) || 0;
     const fillHex = normalizeColor(rawFill, '#ffffffff');
     const strokeHex = normalizeColor(rawStroke, '#00000000');
+    const elTransform = getCumulativeTransform(el);
 
-    const subpaths = samplePathPolygons(d);
+    const subpaths = samplePathPolygons(d, elTransform);
     if (!subpaths.length) return;
 
-    subpaths.forEach((pts, subIdx) => {
+    subpaths.forEach((sub, subIdx) => {
       const shape = root.ele('shape', {
         id: String(layerId++),
         label: `Layer_${idx + 1}_${subIdx + 1}`,
@@ -477,7 +624,7 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       });
 
       const transform = shape.ele('transform');
-      transform.ele('location', { value: `${(width / 2).toFixed(1)},${(height / 2).toFixed(1)},0.0` });
+      transform.ele('location', { value: `${sub.centerX},${sub.centerY},0.0` });
       transform.ele('scale', { value: '1.0,1.0' });
       transform.ele('rotation', { value: '0.0' });
       transform.ele('opacity', { value: '1.0' });
@@ -489,7 +636,7 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       if (strokeHex !== '#00000000' && strokeWidth > 0) {
         const strokeEl = shape.ele('stroke', {
           direction: 'centered',
-          size: String(Number((strokeWidth * scaleX).toFixed(2))),
+          size: String(Number((strokeWidth * scaleX * elTransform.sx).toFixed(2))),
           endCap: 'round',
           join: 'round'
         });
@@ -497,13 +644,12 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       }
 
       const pathEl = shape.ele('path', { closed: 'true' });
-      for (const [px, py] of pts) {
+      for (const [px, py] of sub.pts) {
         pathEl.ele('v', { p: `${px},${py}` });
       }
     });
   });
 
-  // Fallback empty valid shape if input SVG had no drawable vectors so AM never fails on empty scene
   if (layerId === 1000001) {
     const shape = root.ele('shape', {
       id: String(layerId++),
@@ -556,21 +702,98 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
       return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
     }
 
-    const color = req.body.color || '#ffffff';
-    const threshold = req.body.threshold ? Number(req.body.threshold) : 128;
+    const customColor = req.body.color && req.body.color.trim() ? req.body.color.trim() : null;
+    const steps = Math.min(8, Math.max(2, Number(req.body.colors) || 4));
     const title = req.body.title || 'Image_To_AM_Preset';
-    const normalizedPng = await sharp(imgBuffer).png().toBuffer();
 
-    potrace.trace(normalizedPng, { color, threshold }, (err, svg) => {
-      if (err) return res.status(500).json({ status: false, error: err.message });
-      const xml = svgToAlightMotionXml(svg, title);
-      if (req.query.download === 'true') {
-        res.setHeader('Content-Type', 'application/xml');
-        res.setHeader('Content-Disposition', `attachment; filename="${title}.xml"`);
-        return res.send(xml);
-      }
-      res.json({ status: true, title, svg, xml });
+    // Resize large photos to max 720px on longest side for crisp, fast vector layers without bloating XML vertex count
+    const meta = await sharp(imgBuffer).metadata();
+    const maxDim = 720;
+    const scaleDown = Math.max(meta.width || 1, meta.height || 1) > maxDim;
+    const baseImg = sharp(imgBuffer)
+      .resize(scaleDown ? { width: maxDim, height: maxDim, fit: 'inside' } : undefined)
+      .flatten({ background: { r: 255, g: 255, b: 255 } });
+
+    const { data: rawPixels, info } = await baseImg.raw().toBuffer({ resolveWithObject: true });
+    const w = info.width;
+    const h = info.height;
+    const channels = info.channels;
+
+    // Build posterized luminance/color layers from light-to-dark so Alight Motion stacks shapes accurately
+    const grayBuffer = await sharp(rawPixels, { raw: { width: w, height: h, channels } })
+      .grayscale()
+      .raw()
+      .toBuffer();
+
+    const traceLayer = (maskBuf, hexColor) => new Promise((resolve, reject) => {
+      sharp(maskBuf, { raw: { width: w, height: h, channels: 1 } })
+        .png()
+        .toBuffer()
+        .then(pngBuf => {
+          potrace.trace(pngBuf, { color: hexColor, threshold: 128, turdSize: 4, optTolerance: 0.35 }, (err, svg) => {
+            if (err) reject(err);
+            else resolve(svg);
+          });
+        })
+        .catch(reject);
     });
+
+    const layerSvgs = [];
+    if (customColor) {
+      const thresh = req.body.threshold ? Number(req.body.threshold) : 128;
+      const mask = Buffer.alloc(w * h);
+      for (let i = 0; i < w * h; i++) mask[i] = grayBuffer[i] < thresh ? 0 : 255;
+      const svg = await traceLayer(mask, customColor);
+      layerSvgs.push(svg);
+    } else {
+      // Multi-tone color sampling: group pixels into luminance bands and compute average RGB per band
+      for (let s = 0; s < steps; s++) {
+        const upperCutoff = Math.round(242 - (s * (220 / steps)));
+        const lowerCutoff = s === steps - 1 ? -1 : Math.round(242 - ((s + 1) * (220 / steps)));
+        const mask = Buffer.alloc(w * h);
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+
+        for (let i = 0; i < w * h; i++) {
+          const gVal = grayBuffer[i];
+          if (gVal <= upperCutoff) {
+            mask[i] = 0; // foreground in potrace
+            if (gVal > lowerCutoff) {
+              const pIdx = i * channels;
+              rSum += rawPixels[pIdx];
+              gSum += rawPixels[pIdx + 1];
+              bSum += rawPixels[pIdx + 2];
+              count++;
+            }
+          } else {
+            mask[i] = 255;
+          }
+        }
+
+        if (count < 15) continue;
+        const avgR = Math.round(rSum / count).toString(16).padStart(2, '0');
+        const avgG = Math.round(gSum / count).toString(16).padStart(2, '0');
+        const avgB = Math.round(bSum / count).toString(16).padStart(2, '0');
+        const layerHex = `#${avgR}${avgG}${avgB}`;
+        const svg = await traceLayer(mask, layerHex);
+        layerSvgs.push(svg);
+      }
+    }
+
+    // Merge all traced <path> elements into one composite SVG with exact viewBox
+    const combinedPaths = layerSvgs.map(s => {
+      const $s = cheerio.load(s, { xmlMode: true });
+      return $s('svg').html() || '';
+    }).join('\n');
+
+    const compositeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${combinedPaths}</svg>`;
+    const xml = svgToAlightMotionXml(compositeSvg, title);
+
+    if (req.query.download === 'true') {
+      res.setHeader('Content-Type', 'application/xml');
+      res.setHeader('Content-Disposition', `attachment; filename="${title}.xml"`);
+      return res.send(xml);
+    }
+    res.json({ status: true, title, svg: compositeSvg, xml });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }
