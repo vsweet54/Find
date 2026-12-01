@@ -1,6 +1,6 @@
 # All-in-One Tools & Media API (BoldKit Neubrutalism UI)
 
-Web UI interaktif berbasis desain **BoldKit Neubrutalism** dan REST API terpadu untuk media downloader, scraper, network utilities, dan konverter preset Alight Motion.
+Web UI interaktif berbasis desain **BoldKit Neubrutalism** dan REST API terpadu untuk media downloader, scraper, network utilities, public data, dan konverter preset Alight Motion.
 
 ## Cara Menjalankan
 ```bash
@@ -9,7 +9,7 @@ npm start
 ```
 Buka **`http://localhost:3000`** di browser untuk mengakses Dashboard Web UI, atau gunakan **`GET /api/health`** untuk melihat manifest JSON endpoint.
 
-## Daftar 21 Endpoint Aktif
+## Daftar 27 Endpoint Aktif
 
 ### Pinterest Tools
 1. `GET  /api/pinterest/search?q=anime&limit=10` — Pencarian pin resolusi asli (`orig` & `736x`)
@@ -39,11 +39,19 @@ Buka **`http://localhost:3000`** di browser untuk mengakses Dashboard Web UI, at
 15. `GET  /api/tools/web-meta?url=https://...` — Scraper title, meta description, OpenGraph image, & links
 16. `GET  /api/tools/github-repo?repo=owner/name` — Scraper metadata repositori GitHub, root files, & link ZIP
 17. `GET  /api/tools/npm-info?pkg=express` — Scraper detail versi, lisensi, & dependensi paket NPM
+18. `GET  /api/tools/pypi-info?pkg=requests` — Scraper versi, author, lisensi, & file rilis paket Python PyPI
+19. `POST /api/tools/crypto-hash` — Generator hash MD5/SHA-1/SHA-256/SHA-512, UUID v4, Base64, & JWT decoder
 
 ### Network & Domain Tools
-18. `GET  /api/tools/dns-lookup?domain=github.com` — Lookup record DNS (`A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`)
-19. `GET  /api/tools/ip-info?ip=8.8.8.8` — Pelacak geolokasi IP, koordinat, timezone, ASN, & ISP
-20. `GET  /api/tools/http-headers?url=https://...` — Inspeksi status HTTP, latensi respons, & headers
+20. `GET  /api/tools/dns-lookup?domain=github.com` — Lookup record DNS (`A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`)
+21. `GET  /api/tools/ip-info?ip=8.8.8.8` — Pelacak geolokasi IP, koordinat, timezone, ASN, & ISP
+22. `GET  /api/tools/http-headers?url=https://...` — Inspeksi status HTTP, latensi respons, & headers
+23. `GET  /api/tools/whois?domain=github.com` — Cek registrasi domain resmi via protokol RDAP WHOIS
 
 ### Finance & Data Utilities
-21. `GET  /api/tools/currency?from=USD&to=IDR&amount=1` — Konverter kurs mata uang real-time
+24. `GET  /api/tools/currency?from=USD&to=IDR&amount=1` — Konverter kurs mata uang real-time
+25. `GET  /api/tools/crypto?ids=bitcoin,ethereum,solana&vs=idr,usd` — Harga aset kripto real-time (CoinGecko)
+
+### Public Data & Weather
+26. `GET  /api/tools/bmkg-gempa` — Data gempa bumi terkini resmi BMKG Indonesia beserta shakemap
+27. `GET  /api/tools/weather?lat=-6.2&lon=106.8` — Prakiraan cuaca global terkini (Open-Meteo)

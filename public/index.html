@@ -1356,6 +1356,145 @@
             hint: 'Upload file gambar (field "image") atau kirim URL gambar (field "image_url").'
           }
         ]
+      },
+      {
+        id: 'tools-whois',
+        name: 'Domain WHOIS / RDAP Lookup',
+        category: 'Network & Domain Tools',
+        method: 'GET',
+        endpoint: '/api/tools/whois',
+        responseType: 'json',
+        description: 'Mengecek informasi registrasi domain resmi melalui protokol RDAP (tanggal daftar, kedaluwarsa, status, dan nameserver).',
+        params: [
+          {
+            name: 'domain',
+            label: 'Nama Domain (domain)',
+            type: 'text',
+            required: true,
+            placeholder: 'github.com',
+            hint: 'Query parameter ?domain= wajib diisi.'
+          }
+        ]
+      },
+      {
+        id: 'tools-pypi-info',
+        name: 'Python PyPI Package Scraper',
+        category: 'Web & Developer Scrapers',
+        method: 'GET',
+        endpoint: '/api/tools/pypi-info',
+        responseType: 'json',
+        description: 'Mengambil versi terbaru, ringkasan, author, lisensi, dependensi, dan file rilis paket Python dari PyPI.',
+        params: [
+          {
+            name: 'pkg',
+            label: 'Nama Paket Python (pkg)',
+            type: 'text',
+            required: true,
+            placeholder: 'requests',
+            hint: 'Nama paket di pypi.org.'
+          }
+        ]
+      },
+      {
+        id: 'tools-bmkg-gempa',
+        name: 'BMKG Gempa Terkini Indonesia',
+        category: 'Public Data & Weather',
+        method: 'GET',
+        endpoint: '/api/tools/bmkg-gempa',
+        responseType: 'json',
+        description: 'Mengambil data gempa bumi terbaru dari BMKG Indonesia lengkap dengan magnitudo, kedalaman, wilayah, dan peta shakemap.',
+        params: []
+      },
+      {
+        id: 'tools-weather',
+        name: 'Global Weather Forecast (Open-Meteo)',
+        category: 'Public Data & Weather',
+        method: 'GET',
+        endpoint: '/api/tools/weather',
+        responseType: 'json',
+        description: 'Mengambil prakiraan cuaca saat ini (suhu, kecepatan angin, kode cuaca) berdasarkan koordinat lintang dan bujur.',
+        params: [
+          {
+            name: 'lat',
+            label: 'Latitude / Lintang (lat)',
+            type: 'text',
+            required: false,
+            defaultValue: '-6.2',
+            placeholder: '-6.2',
+            hint: 'Default: -6.2 (Jakarta).'
+          },
+          {
+            name: 'lon',
+            label: 'Longitude / Bujur (lon)',
+            type: 'text',
+            required: false,
+            defaultValue: '106.8',
+            placeholder: '106.8',
+            hint: 'Default: 106.8 (Jakarta).'
+          }
+        ]
+      },
+      {
+        id: 'tools-crypto',
+        name: 'Crypto Price Ticker (CoinGecko)',
+        category: 'Finance & Data Utilities',
+        method: 'GET',
+        endpoint: '/api/tools/crypto',
+        responseType: 'json',
+        description: 'Mengecek harga aset kripto real-time dalam mata uang IDR, USD, atau lainnya beserta perubahan 24 jam.',
+        params: [
+          {
+            name: 'ids',
+            label: 'ID Koin (ids)',
+            type: 'text',
+            required: false,
+            defaultValue: 'bitcoin,ethereum,solana',
+            placeholder: 'bitcoin,ethereum,solana',
+            hint: 'Pisahkan dengan tanda koma.'
+          },
+          {
+            name: 'vs',
+            label: 'Mata Uang Pembanding (vs)',
+            type: 'text',
+            required: false,
+            defaultValue: 'idr,usd',
+            placeholder: 'idr,usd',
+            hint: 'Contoh: idr,usd'
+          }
+        ]
+      },
+      {
+        id: 'tools-crypto-hash',
+        name: 'Hash, Base64 & JWT Decoder',
+        category: 'Web & Developer Scrapers',
+        method: 'POST',
+        endpoint: '/api/tools/crypto-hash',
+        responseType: 'json',
+        description: 'Menghasilkan hash MD5/SHA-1/SHA-256/SHA-512, UUID v4, encode/decode Base64, serta dekode token JWT secara lokal.',
+        params: [
+          {
+            name: 'text',
+            label: 'Teks atau Token JWT (text)',
+            type: 'text',
+            required: true,
+            placeholder: 'Masukkan teks biasa, string Base64, atau token JWT...',
+            hint: 'Field "text" wajib diisi.'
+          },
+          {
+            name: 'mode',
+            label: 'Mode Operasi (mode)',
+            type: 'select',
+            required: false,
+            defaultValue: 'all',
+            options: [
+              { value: 'all', label: 'Semua (Hash + Base64 + Auto JWT)' },
+              { value: 'hash', label: 'Hash Only (MD5, SHA1, SHA256, SHA512, UUID)' },
+              { value: 'base64', label: 'Base64 Encode / Decode' },
+              { value: 'jwt', label: 'JWT Header & Payload Decoder' }
+            ],
+            hint: 'Pilih jenis pemrosesan.'
+          }
+        ]
       }
     ];
 
@@ -2189,6 +2328,46 @@
             <tr><th>Ukuran File</th><td class="mono">${data.size_bytes} bytes</td></tr>
           </table>
         `;
+        return;
+      }
+
+      if (tool.id === 'tools-bmkg-gempa') {
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.shakemap_url ? `<div class="preview-frame"><img src="${data.shakemap_url}" alt="Shakemap BMKG" /></div>` : ''}
+            <table class="kv-table">
+              <tr><th>Waktu Gempa</th><td class="mono">${escapeHtml(data.tanggal || '')} • ${escapeHtml(data.jam || '')}</td></tr>
+              <tr><th>Magnitudo & Kedalaman</th><td class="mono"><strong>M ${escapeHtml(data.magnitude || '-')}</strong> • Kedalaman ${escapeHtml(data.kedalaman || '-')}</td></tr>
+              <tr><th>Wilayah</th><td><strong>${escapeHtml(data.wilayah || '-')}</strong></td></tr>
+              <tr><th>Koordinat</th><td class="mono">${escapeHtml(data.lintang || '')}, ${escapeHtml(data.bujur || '')}</td></tr>
+              <tr><th>Potensi</th><td>${escapeHtml(data.potensi || '-')}</td></tr>
+              <tr><th>Dirasakan</th><td>${escapeHtml(data.dirasakan || '-')}</td></tr>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-whois') {
+        container.innerHTML = `
+          <table class="kv-table">
+            <tr><th>Domain</th><td class="mono"><strong>${escapeHtml(data.domain || '-')}</strong></td></tr>
+            <tr><th>Status</th><td class="mono">${escapeHtml((data.domain_status || []).join(', ') || '-')}</td></tr>
+            <tr><th>Events</th><td class="mono">${escapeHtml(JSON.stringify(data.events || {}))}</td></tr>
+            <tr><th>Nameservers</th><td class="mono">${escapeHtml((data.nameservers || []).join(', ') || '-')}</td></tr>
+          </table>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-crypto' && data.prices) {
+        const rows = Object.entries(data.prices).map(([coin, vals]) => `
+          <tr>
+            <td><strong>${escapeHtml(coin.toUpperCase())}</strong></td>
+            <td class="mono">${escapeHtml(JSON.stringify(vals))}</td>
+          </tr>
+        `).join('');
+        container.innerHTML = `<table class="kv-table"><thead><tr><th>Aset</th><th>Harga & Perubahan 24h</th></tr></thead><tbody>${rows}</tbody></table>`;
         return;
       }
 

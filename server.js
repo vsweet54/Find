@@ -13,6 +13,7 @@ const QRCode = require('qrcode');
 const fs = require('fs');
 const path = require('path');
 const dns = require('dns').promises;
+const crypto = require('crypto');
 
 const app = express();
 app.use(cors());
@@ -426,7 +427,13 @@ const API_MANIFEST = {
     'GET  /api/tools/ip-info?ip=8.8.8.8',
     'GET  /api/tools/currency?from=USD&to=IDR&amount=1',
     'POST /api/tools/image-inspect (multipart image atau JSON image_url)',
-    'GET  /api/tools/http-headers?url=https://...'
+    'GET  /api/tools/http-headers?url=https://...',
+    'GET  /api/tools/whois?domain=github.com',
+    'GET  /api/tools/pypi-info?pkg=requests',
+    'GET  /api/tools/bmkg-gempa',
+    'GET  /api/tools/weather?lat=-6.2&lon=106.8',
+    'GET  /api/tools/crypto?ids=bitcoin,ethereum,solana&vs=idr,usd',
+    'POST /api/tools/crypto-hash (JSON text + algo/base64/jwt)'
   ]
 };
 
@@ -911,6 +918,199 @@ app.get('/api/tools/http-headers', async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+
+// ==========================================
+// 21. DOMAIN WHOIS / RDAP LOOKUP
+// ==========================================
+app.get('/api/tools/whois', async (req, res) => {
+  try {
+    let { domain } = req.query;
+    if (!domain) return res.status(400).json({ status: false, error: 'Parameter ?domain= wajib diisi' });
+    domain = domain.replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].trim().toLowerCase();
+
+    const response = await axios.get(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {
+      timeout: 10000,
+      headers: { 'User-Agent': 'AllInOneTools/1.0' }
+    });
+    const d = response.data;
+    const events = Array.isArray(d.events)
+      ? d.events.reduce((acc, ev) => { acc[ev.eventAction] = ev.eventDate; return acc; }, {})
+      : {};
+    const nameservers = Array.isArray(d.nameservers)
+      ? d.nameservers.map(ns => ns.ldhName).filter(Boolean)
+      : [];
+
+    res.json({
+      status: true,
+      domain: d.ldhName || domain,
+      handle: d.handle || null,
+      domain_status: d.status || [],
+      events,
+      nameservers
+    });
+  } catch (err) {
+    res.status(err.response?.status || 500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 22. PYTHON PYPI PACKAGE SCRAPER
+// ==========================================
+app.get('/api/tools/pypi-info', async (req, res) => {
+  try {
+    const { pkg } = req.query;
+    if (!pkg) return res.status(400).json({ status: false, error: 'Parameter ?pkg= wajib diisi (contoh: requests)' });
+
+    const response = await axios.get(`https://pypi.org/pypi/${encodeURIComponent(pkg)}/json`, { timeout: 8000 });
+    const info = response.data?.info || {};
+    const urls = Array.isArray(response.data?.urls) ? response.data.urls : [];
+
+    res.json({
+      status: true,
+      name: info.name,
+      version: info.version,
+      summary: info.summary || '',
+      author: info.author || info.maintainer || null,
+      license: info.license || null,
+      home_page: info.home_page || info.project_url || null,
+      requires_python: info.requires_python || null,
+      requires_dist: info.requires_dist || [],
+      releases: urls.map(u => ({ filename: u.filename, packagetype: u.packagetype, size: u.size, url: u.url }))
+    });
+  } catch (err) {
+    res.status(err.response?.status || 500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 23. BMKG GEMPA TERKINI INDONESIA (RESMI)
+// ==========================================
+app.get('/api/tools/bmkg-gempa', async (req, res) => {
+  try {
+    const response = await axios.get('https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json', { timeout: 8000 });
+    const g = response.data?.Infogempa?.gempa;
+    if (!g) return res.status(500).json({ status: false, error: 'Data BMKG tidak tersedia' });
+
+    res.json({
+      status: true,
+      tanggal: g.Tanggal,
+      jam: g.Jam,
+      datetime: g.DateTime,
+      coordinates: g.Coordinates,
+      lintang: g.Lintang,
+      bujur: g.Bujur,
+      magnitude: g.Magnitude,
+      kedalaman: g.Kedalaman,
+      wilayah: g.Wilayah,
+      potensi: g.Potensi,
+      dirasakan: g.Dirasakan,
+      shakemap_url: g.Shakemap ? `https://data.bmkg.go.id/DataMKG/TEWS/${g.Shakemap}` : null
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 24. OPEN-METEO GLOBAL WEATHER FORECAST
+// ==========================================
+app.get('/api/tools/weather', async (req, res) => {
+  try {
+    const lat = Number(req.query.lat ?? -6.2);
+    const lon = Number(req.query.lon ?? 106.8);
+    if (Number.isNaN(lat) || Number.isNaN(lon)) {
+      return res.status(400).json({ status: false, error: 'Parameter lat dan lon harus berupa angka valid' });
+    }
+
+    const response = await axios.get(
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`,
+      { timeout: 8000 }
+    );
+    const d = response.data;
+    res.json({
+      status: true,
+      latitude: d.latitude,
+      longitude: d.longitude,
+      elevation: d.elevation,
+      timezone: d.timezone,
+      current_weather: d.current_weather,
+      units: d.current_weather_units
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 25. COINGECKO CRYPTO PRICE TICKER
+// ==========================================
+app.get('/api/tools/crypto', async (req, res) => {
+  try {
+    const ids = (req.query.ids || 'bitcoin,ethereum,solana').toLowerCase().trim();
+    const vs = (req.query.vs || 'idr,usd').toLowerCase().trim();
+
+    const response = await axios.get(
+      `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=${encodeURIComponent(vs)}&include_24hr_change=true`,
+      { timeout: 8000 }
+    );
+    res.json({
+      status: true,
+      ids: ids.split(','),
+      vs_currencies: vs.split(','),
+      prices: response.data
+    });
+  } catch (err) {
+    res.status(err.response?.status || 500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 26. HASH, BASE64 & JWT DECODER UTILITY
+// ==========================================
+app.post('/api/tools/crypto-hash', (req, res) => {
+  try {
+    const { text = '', mode = 'all' } = req.body || {};
+    if (!text) return res.status(400).json({ status: false, error: 'Field "text" wajib diisi' });
+
+    const result = { status: true, mode };
+
+    if (mode === 'all' || mode === 'hash') {
+      result.hashes = {
+        md5: crypto.createHash('md5').update(text).digest('hex'),
+        sha1: crypto.createHash('sha1').update(text).digest('hex'),
+        sha256: crypto.createHash('sha256').update(text).digest('hex'),
+        sha512: crypto.createHash('sha512').update(text).digest('hex'),
+        uuid_v4: crypto.randomUUID()
+      };
+    }
+
+    if (mode === 'all' || mode === 'base64') {
+      let decoded = null;
+      try { decoded = Buffer.from(text, 'base64').toString('utf8'); } catch (_) {}
+      result.base64 = {
+        encoded: Buffer.from(text, 'utf8').toString('base64'),
+        decoded
+      };
+    }
+
+    if (mode === 'jwt' || (mode === 'all' && text.split('.').length === 3)) {
+      const parts = text.split('.');
+      if (parts.length !== 3) {
+        return res.status(400).json({ status: false, error: 'Format JWT harus terdiri dari 3 bagian (header.payload.signature)' });
+      }
+      const decodePart = (p) => JSON.parse(Buffer.from(p.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+      result.jwt = {
+        header: decodePart(parts[0]),
+        payload: decodePart(parts[1])
+      };
+    }
+
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ status: false, error: err.message });
   }
 });
 
