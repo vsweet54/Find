@@ -1495,6 +1495,25 @@
             hint: 'Pilih jenis pemrosesan.'
           }
         ]
+      },
+      {
+        id: 'spotify-info',
+        name: 'Spotify Track / Playlist / Artist Info',
+        category: 'Spotify Tools',
+        method: 'GET',
+        endpoint: '/api/spotify/info',
+        responseType: 'json',
+        description: 'Mengambil metadata publik Spotify (judul, artis, cover, durasi, audio preview, dan daftar lagu playlist/album) tanpa login atau client secret.',
+        params: [
+          {
+            name: 'url',
+            label: 'URL Spotify (url)',
+            type: 'url',
+            required: true,
+            placeholder: 'https://open.spotify.com/track/...',
+            hint: 'Mendukung track, album, playlist, artist, episode, dan show.'
+          }
+        ]
       }
     ];
 
@@ -2368,6 +2387,53 @@
           </tr>
         `).join('');
         container.innerHTML = `<table class="kv-table"><thead><tr><th>Aset</th><th>Harga & Perubahan 24h</th></tr></thead><tbody>${rows}</tbody></table>`;
+        return;
+      }
+
+      if (tool.id === 'spotify-info') {
+        const artistNames = Array.isArray(data.artists) && data.artists.length
+          ? data.artists.map(a => a.name).join(', ')
+          : (data.subtitle || '-');
+        const tracksHtml = Array.isArray(data.tracks) && data.tracks.length
+          ? `
+            <div style="font-weight:800;">Daftar Track (${data.tracks.length} item):</div>
+            <div style="overflow-x:auto; max-height:280px;">
+              <table class="kv-table">
+                <thead><tr><th>#</th><th>Judul</th><th>Artis / Subtitle</th><th>Durasi</th></tr></thead>
+                <tbody>
+                  ${data.tracks.map((t, i) => `
+                    <tr>
+                      <td class="mono">${i + 1}</td>
+                      <td><strong>${escapeHtml(t.title || '-')}</strong></td>
+                      <td>${escapeHtml(t.subtitle || '-')}</td>
+                      <td class="mono">${t.duration_ms ? Math.round(t.duration_ms / 1000) + 's' : '-'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `
+          : '';
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Spotify Cover" /></div>` : ''}
+            ${data.audio_preview_url ? `
+              <div style="border:2px solid var(--ink); padding:10px; border-radius:8px; background:var(--bg-cream);">
+                <div style="font-weight:800; font-size:12px; margin-bottom:6px;">Audio Preview (MP3):</div>
+                <audio src="${data.audio_preview_url}" controls style="width:100%;"></audio>
+              </div>
+            ` : ''}
+            <table class="kv-table">
+              <tr><th>Tipe & ID</th><td class="mono"><strong>${escapeHtml((data.type || '').toUpperCase())}</strong> • ${escapeHtml(data.id || '-')}</td></tr>
+              <tr><th>Judul</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
+              <tr><th>Artis / Subtitle</th><td>${escapeHtml(artistNames)}</td></tr>
+              <tr><th>Durasi</th><td class="mono">${data.duration_ms ? `${Math.round(data.duration_ms / 1000)} detik (${data.duration_ms} ms)` : '-'}</td></tr>
+              <tr><th>Tautan Spotify</th><td><a href="${data.spotify_url}" target="_blank" rel="noopener">${escapeHtml(data.spotify_url || '-')}</a></td></tr>
+            </table>
+            ${tracksHtml}
+          </div>
+        `;
         return;
       }
 

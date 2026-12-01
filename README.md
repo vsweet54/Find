@@ -9,7 +9,7 @@ npm start
 ```
 Buka **`http://localhost:3000`** di browser untuk mengakses Dashboard Web UI, atau gunakan **`GET /api/health`** untuk melihat manifest JSON endpoint.
 
-## Daftar 27 Endpoint Aktif
+## Daftar 28 Endpoint Aktif
 
 ### Pinterest Tools
 1. `GET  /api/pinterest/search?q=anime&limit=10` — Pencarian pin resolusi asli (`orig` & `736x`)
@@ -55,3 +55,6 @@ Buka **`http://localhost:3000`** di browser untuk mengakses Dashboard Web UI, at
 ### Public Data & Weather
 26. `GET  /api/tools/bmkg-gempa` — Data gempa bumi terkini resmi BMKG Indonesia beserta shakemap
 27. `GET  /api/tools/weather?lat=-6.2&lon=106.8` — Prakiraan cuaca global terkini (Open-Meteo)
+
+### Spotify Tools
+28. `GET  /api/spotify/info?url=https://open.spotify.com/track/...` — Metadata publik track/album/playlist/artist, cover, audio preview, & tracklist (tanpa OAuth/client secret)

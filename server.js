@@ -433,7 +433,8 @@ const API_MANIFEST = {
     'GET  /api/tools/bmkg-gempa',
     'GET  /api/tools/weather?lat=-6.2&lon=106.8',
     'GET  /api/tools/crypto?ids=bitcoin,ethereum,solana&vs=idr,usd',
-    'POST /api/tools/crypto-hash (JSON text + algo/base64/jwt)'
+    'POST /api/tools/crypto-hash (JSON text + algo/base64/jwt)',
+    'GET  /api/spotify/info?url=https://open.spotify.com/track/...'
   ]
 };
 
@@ -1111,6 +1112,99 @@ app.post('/api/tools/crypto-hash', (req, res) => {
     res.json(result);
   } catch (err) {
     res.status(400).json({ status: false, error: err.message });
+  }
+});
+
+
+// ==========================================
+// 27. SPOTIFY PUBLIC METADATA & EMBED SCRAPER
+// ==========================================
+app.get('/api/spotify/info', async (req, res) => {
+  try {
+    const { url } = req.query;
+    if (!url) {
+      return res.status(400).json({
+        status: false,
+        error: 'Parameter ?url= wajib diisi (contoh: https://open.spotify.com/track/... atau album/playlist/artist)'
+      });
+    }
+
+    const match = String(url).match(/open\.spotify\.com\/(?:embed\/)?(track|album|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/i);
+    if (!match) {
+      return res.status(400).json({
+        status: false,
+        error: 'URL Spotify tidak valid. Gunakan link track, album, playlist, artist, episode, atau show dari open.spotify.com'
+      });
+    }
+
+    const entityType = match[1].toLowerCase();
+    const entityId = match[2];
+    const canonicalUrl = `https://open.spotify.com/${entityType}/${entityId}`;
+    const embedUrl = `https://open.spotify.com/embed/${entityType}/${entityId}`;
+
+    let oembed = null;
+    try {
+      const oeRes = await axios.get(
+        `https://open.spotify.com/oembed?url=${encodeURIComponent(canonicalUrl)}`,
+        { timeout: 8000 }
+      );
+      oembed = oeRes.data;
+    } catch (_) {}
+
+    const embRes = await axios.get(embedUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+      },
+      timeout: 10000
+    });
+
+    const $ = cheerio.load(embRes.data);
+    const nextDataRaw = $('#__NEXT_DATA__').html();
+    let entity = null;
+    if (nextDataRaw) {
+      try {
+        const parsed = JSON.parse(nextDataRaw);
+        entity = parsed?.props?.pageProps?.state?.data?.entity || null;
+      } catch (_) {}
+    }
+
+    const artists = Array.isArray(entity?.artists)
+      ? entity.artists.map(a => ({ name: a.name, uri: a.uri }))
+      : [];
+
+    const coverArt =
+      oembed?.thumbnail_url ||
+      entity?.visualIdentity?.image?.[0]?.url ||
+      null;
+
+    const trackList = Array.isArray(entity?.trackList)
+      ? entity.trackList.slice(0, 50).map(t => ({
+          title: t.title,
+          subtitle: t.subtitle,
+          duration_ms: t.duration,
+          uri: t.uri
+        }))
+      : null;
+
+    res.json({
+      status: true,
+      type: entityType,
+      id: entityId,
+      spotify_url: canonicalUrl,
+      embed_url: embedUrl,
+      title: entity?.name || entity?.title || oembed?.title || null,
+      subtitle: entity?.subtitle || null,
+      artists,
+      release_date: entity?.releaseDate || null,
+      duration_ms: entity?.duration || null,
+      is_explicit: Boolean(entity?.isExplicit),
+      thumbnail: coverArt,
+      audio_preview_url: entity?.audioPreview?.url || null,
+      track_count: Array.isArray(entity?.trackList) ? entity.trackList.length : null,
+      tracks: trackList
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
   }
 });
 
