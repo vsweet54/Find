@@ -43,13 +43,26 @@ app.get('/api/pinterest/search', async (req, res) => {
       context: {}
     });
 
+    const homeResp = await axios.get('https://www.pinterest.com/', {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+    const setCookies = homeResp.headers['set-cookie'] || [];
+    const cookieHeader = setCookies.map(c => c.split(';')[0]).join('; ');
+    const csrfMatch = cookieHeader.match(/csrftoken=([^;]+)/);
+    const csrfToken = csrfMatch ? csrfMatch[1] : '';
+
     const apiUrl = `https://www.pinterest.com/resource/BaseSearchResource/get/?source_url=${encodeURIComponent(sourceUrl)}&data=${encodeURIComponent(dataParam)}`;
     const response = await axios.get(apiUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
         'Accept': 'application/json, text/javascript, */*; q=0.01',
+        'Referer': `https://www.pinterest.com${sourceUrl}`,
         'X-Requested-With': 'XMLHttpRequest',
-        'X-APP-VERSION': 'c056fb7',
+        'X-CSRFToken': csrfToken,
+        'Cookie': cookieHeader,
         'X-Pinterest-AppState': 'active',
         'X-Pinterest-Source-Url': sourceUrl
       }
@@ -139,17 +152,55 @@ app.get('/api/youtube/search', async (req, res) => {
     const { q, limit = 10 } = req.query;
     if (!q) return res.status(400).json({ status: false, error: 'Parameter ?q= wajib diisi' });
 
-    const r = await yts(q);
-    const videos = r.videos.slice(0, Number(limit)).map(v => ({
-      videoId: v.videoId,
-      title: v.title,
-      url: v.url,
-      duration: v.timestamp,
-      views: v.views,
-      ago: v.ago,
-      thumbnail: v.thumbnail,
-      author: v.author?.name
-    }));
+    const ytResp = await axios.post(
+      'https://www.youtube.com/youtubei/v1/search?prettyPrint=false',
+      {
+        context: {
+          client: { clientName: 'WEB', clientVersion: '2.20250101.00.00', hl: 'id', gl: 'ID' }
+        },
+        query: q
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+        },
+        maxBodyLength: Infinity
+      }
+    );
+
+    const videos = [];
+    function collectVideos(node) {
+      if (!node || typeof node !== 'object' || videos.length >= Number(limit)) return;
+      if (node.videoRenderer && node.videoRenderer.videoId) {
+        const vr = node.videoRenderer;
+        const vid = vr.videoId;
+        const title = vr.title?.runs?.map(r => r.text).join('') || 'YouTube Video';
+        const author = vr.ownerText?.runs?.[0]?.text || vr.longBylineText?.runs?.[0]?.text || null;
+        const duration = vr.lengthText?.simpleText || 'LIVE';
+        const views = vr.viewCountText?.simpleText || '';
+        const ago = vr.publishedTimeText?.simpleText || '';
+        const thumbs = vr.thumbnail?.thumbnails || [];
+        const thumbnail = thumbs.length ? thumbs[thumbs.length - 1].url : `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`;
+        videos.push({
+          videoId: vid,
+          title,
+          url: `https://www.youtube.com/watch?v=${vid}`,
+          duration,
+          views,
+          ago,
+          thumbnail,
+          author
+        });
+        return;
+      }
+      if (Array.isArray(node)) {
+        for (const item of node) collectVideos(item);
+      } else {
+        for (const val of Object.values(node)) collectVideos(val);
+      }
+    }
+    collectVideos(ytResp.data);
     res.json({ status: true, query: q, results: videos });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
@@ -274,9 +325,77 @@ app.post('/api/convert/image-to-svg', upload.single('image'), async (req, res) =
 function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
   const $ = cheerio.load(svgString, { xmlMode: true });
   const svgEl = $('svg');
-  const viewBox = (svgEl.attr('viewBox') || '0 0 1080 1080').split(/[\s,]+/).map(Number);
-  const width = Math.round(Number(svgEl.attr('width')) || viewBox[2] || 1080);
-  const height = Math.round(Number(svgEl.attr('height')) || viewBox[3] || 1080);
+  const viewBoxRaw = (svgEl.attr('viewBox') || '0 0 1080 1080').trim().split(/[\s,]+/).map(Number);
+  const vbX = Number.isFinite(viewBoxRaw[0]) ? viewBoxRaw[0] : 0;
+  const vbY = Number.isFinite(viewBoxRaw[1]) ? viewBoxRaw[1] : 0;
+  const vbW = Number.isFinite(viewBoxRaw[2]) && viewBoxRaw[2] > 0 ? viewBoxRaw[2] : 1080;
+  const vbH = Number.isFinite(viewBoxRaw[3]) && viewBoxRaw[3] > 0 ? viewBoxRaw[3] : 1080;
+
+  const attrW = parseFloat(svgEl.attr('width'));
+  const attrH = parseFloat(svgEl.attr('height'));
+  const width = Math.round(Number.isFinite(attrW) && attrW > 0 ? attrW : vbW);
+  const height = Math.round(Number.isFinite(attrH) && attrH > 0 ? attrH : vbH);
+
+  const scaleX = width / vbW;
+  const scaleY = height / vbH;
+
+  function normalizeColor(rawColor, fallback = '#ffffffff') {
+    if (!rawColor) return fallback;
+    const c = rawColor.trim().toLowerCase();
+    if (c === 'none' || c === 'transparent') return '#00000000';
+    if (c === 'black') return '#ff000000';
+    if (c === 'white') return '#ffffffff';
+    if (c === 'red') return '#ffff0000';
+    if (c === 'green') return '#ff008000';
+    if (c === 'blue') return '#ff0000ff';
+    if (c.startsWith('#')) {
+      const hex = c.slice(1);
+      if (hex.length === 3) {
+        return '#ff' + hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+      }
+      if (hex.length === 6) return '#ff' + hex;
+      if (hex.length === 8) return '#' + hex.slice(6, 8) + hex.slice(0, 6);
+    }
+    return fallback;
+  }
+
+  function extractStyleProp(el, propName) {
+    const direct = $(el).attr(propName);
+    if (direct) return direct;
+    const style = $(el).attr('style') || '';
+    const m = style.match(new RegExp('(?:^|;)\\s*' + propName + '\\s*:\\s*([^;]+)', 'i'));
+    if (m) return m[1].trim();
+    const parentWithProp = $(el).parents().filter((_, p) => $(p).attr(propName)).first();
+    if (parentWithProp.length) return parentWithProp.attr(propName);
+    return null;
+  }
+
+  function samplePathPolygons(d) {
+    const subpaths = [];
+    try {
+      const props = new svgPathProperties(d);
+      const totalLen = props.getTotalLength();
+      if (!Number.isFinite(totalLen) || totalLen <= 0) return subpaths;
+
+      // Split into subpaths on M/m commands so holes/multi-part shapes stay clean
+      const rawSubDs = d.match(/[Mm][^Mm]*/g) || [d];
+      for (const subD of rawSubDs) {
+        const subProps = new svgPathProperties(subD.trim());
+        const len = subProps.getTotalLength();
+        if (!Number.isFinite(len) || len <= 0.5) continue;
+        const steps = Math.min(220, Math.max(12, Math.ceil(len / 4)));
+        const pts = [];
+        for (let i = 0; i < steps; i++) {
+          const pt = subProps.getPointAtLength((i / steps) * len);
+          const nx = (pt.x - vbX) * scaleX - width / 2;
+          const ny = (pt.y - vbY) * scaleY - height / 2;
+          pts.push([Number(nx.toFixed(2)), Number(ny.toFixed(2))]);
+        }
+        if (pts.length >= 3) subpaths.push(pts);
+      }
+    } catch (_) {}
+    return subpaths;
+  }
 
   const root = create({ version: '1.0', encoding: 'UTF-8' })
     .ele('scene', {
@@ -288,12 +407,17 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       fps: '60',
       totalTime: '5000',
       bgcolor: '#00000000',
-      amver: '420'
+      amver: '358',
+      ffver: '106',
+      am: 'com.alightcreative.motion/5.0.270.1002538',
+      amplatform: 'android',
+      retime: 'freeze',
+      retimeAdaptFPS: 'false'
     });
 
   let layerId = 1000001;
 
-  $('path, rect, circle, ellipse, polygon').each((idx, el) => {
+  $('path, rect, circle, ellipse, polygon, polyline').each((idx, el) => {
     const tag = el.tagName.toLowerCase();
     let d = $(el).attr('d') || '';
 
@@ -307,41 +431,93 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       const cx = Number($(el).attr('cx') || 0);
       const cy = Number($(el).attr('cy') || 0);
       const r = Number($(el).attr('r') || 50);
-      d = `M ${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
-    } else if (tag === 'polygon') {
+      const pts = [];
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        pts.push(`${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}`);
+      }
+      d = `M ${pts[0]} L ${pts.slice(1).join(' L ')} Z`;
+    } else if (tag === 'ellipse') {
+      const cx = Number($(el).attr('cx') || 0);
+      const cy = Number($(el).attr('cy') || 0);
+      const rx = Number($(el).attr('rx') || 50);
+      const ry = Number($(el).attr('ry') || 50);
+      const pts = [];
+      for (let i = 0; i < 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        pts.push(`${cx + Math.cos(a) * rx} ${cy + Math.sin(a) * ry}`);
+      }
+      d = `M ${pts[0]} L ${pts.slice(1).join(' L ')} Z`;
+    } else if (tag === 'polygon' || tag === 'polyline') {
       const pts = ($(el).attr('points') || '').trim().split(/[\s,]+/);
       if (pts.length >= 4) {
-        d = `M ${pts[0]} ${pts[1]} ` + pts.slice(2).reduce((acc, val, i) => acc + (i % 2 === 0 ? `L ${val} ` : `${val} `), '') + 'Z';
+        d = `M ${pts[0]} ${pts[1]} ` + pts.slice(2).reduce((acc, val, i) => acc + (i % 2 === 0 ? `L ${val} ` : `${val} `), '') + (tag === 'polygon' ? 'Z' : '');
       }
     }
 
     if (!d) return;
 
-    let fill = $(el).attr('fill') || '#ffffff';
-    if (fill === 'none') fill = '#00000000';
-    else if (fill.startsWith('#') && fill.length === 7) fill = '#ff' + fill.slice(1);
+    const rawFill = extractStyleProp(el, 'fill');
+    const rawStroke = extractStyleProp(el, 'stroke');
+    const strokeWidth = parseFloat(extractStyleProp(el, 'stroke-width')) || 0;
+    const fillHex = normalizeColor(rawFill, '#ffffffff');
+    const strokeHex = normalizeColor(rawStroke, '#00000000');
 
+    const subpaths = samplePathPolygons(d);
+    if (!subpaths.length) return;
+
+    subpaths.forEach((pts, subIdx) => {
+      const shape = root.ele('shape', {
+        id: String(layerId++),
+        label: `Layer_${idx + 1}_${subIdx + 1}`,
+        startTime: '0',
+        endTime: '5000',
+        fillType: fillHex === '#00000000' ? 'none' : 'color',
+        s: '.poly'
+      });
+
+      const transform = shape.ele('transform');
+      transform.ele('location', { value: `${(width / 2).toFixed(1)},${(height / 2).toFixed(1)},0.0` });
+      transform.ele('scale', { value: '1.0,1.0' });
+      transform.ele('rotation', { value: '0.0' });
+      transform.ele('opacity', { value: '1.0' });
+
+      if (fillHex !== '#00000000') {
+        shape.ele('fillColor', { value: fillHex });
+      }
+
+      if (strokeHex !== '#00000000' && strokeWidth > 0) {
+        const strokeEl = shape.ele('stroke', {
+          direction: 'centered',
+          size: String(Number((strokeWidth * scaleX).toFixed(2))),
+          endCap: 'round',
+          join: 'round'
+        });
+        strokeEl.ele('color', { value: strokeHex });
+      }
+
+      const pathEl = shape.ele('path', { closed: 'true' });
+      for (const [px, py] of pts) {
+        pathEl.ele('v', { p: `${px},${py}` });
+      }
+    });
+  });
+
+  // Fallback empty valid shape if input SVG had no drawable vectors so AM never fails on empty scene
+  if (layerId === 1000001) {
     const shape = root.ele('shape', {
       id: String(layerId++),
-      label: `Layer_${idx + 1}_${tag}`,
+      label: 'Empty_Shape',
       startTime: '0',
       endTime: '5000',
       fillType: 'color',
-      s: '.custom'
+      s: '.rect'
     });
-
     const transform = shape.ele('transform');
     transform.ele('location', { value: `${width / 2},${height / 2},0.0` });
-    transform.ele('scale', { value: '1.0,1.0' });
-    transform.ele('rotation', { value: '0.0' });
-    transform.ele('opacity', { value: '1.0' });
-
-    shape.ele('fillColor', { value: fill });
-
-    // Convert path data to Alight Motion path prop
-    const prop = shape.ele('property', { name: 'path', type: 'path' });
-    prop.txt(d);
-  });
+    shape.ele('fillColor', { value: '#ffffffff' });
+    shape.ele('property', { name: 'size', type: 'vec2', value: '100.0,100.0' });
+  }
 
   return root.end({ prettyPrint: true });
 }
