@@ -348,7 +348,7 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     if (c === 'red') return '#ffff0000';
     if (c === 'green') return '#ff008000';
     if (c === 'blue') return '#ff0000ff';
-    const rgbMatch = c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+    const rgbMatch = c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(d+)(?:\s*,\s*([\d.]+))?\s*\)$/);
     if (rgbMatch) {
       const r = Math.min(255, Number(rgbMatch[1])).toString(16).padStart(2, '0');
       const g = Math.min(255, Number(rgbMatch[2])).toString(16).padStart(2, '0');
@@ -409,22 +409,35 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     return { tx, ty, sx, sy };
   }
 
-  function splitSubpathsAbsolute(d) {
-    const result = [];
+  // Convert SVG path d (including relative m/l/h/v/c/s/q/t/a) into clean absolute M/L/C/Q/A/Z subpaths
+  // AND compute each subpath's local coordinates centered at its own bounding box (cx, cy)
+  function convertPathToAMSubpaths(d, elTransform) {
     const tokens = d.match(/[MmZzLlHhVvCcSsQqTtAa]|[-+]?(?:\d*\.\d+|\d+)(?:[eE][-+]?\d+)?/g);
-    if (!tokens) return result;
+    if (!tokens) return [];
 
+    const rawSubpaths = [];
     let i = 0;
     let cmd = '';
     let cx = 0, cy = 0;
     let startX = 0, startY = 0;
-    let currentSub = [];
+    let lastCtrlX = 0, lastCtrlY = 0;
+    let lastCmd = '';
+    let currentOps = [];
+
+    const toScene = (x, y) => {
+      const txPtX = x * elTransform.sx + elTransform.tx;
+      const txPtY = y * elTransform.sy + elTransform.ty;
+      return [
+        (txPtX - vbX) * scaleX,
+        (txPtY - vbY) * scaleY
+      ];
+    };
 
     const flushSub = () => {
-      if (currentSub.length) {
-        result.push(currentSub.join(' '));
-        currentSub = [];
+      if (currentOps.length >= 2) {
+        rawSubpaths.push(currentOps);
       }
+      currentOps = [];
     };
 
     const nextNum = () => Number(tokens[i++]);
@@ -433,27 +446,40 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       if (/^[A-Za-z]$/.test(tokens[i])) {
         cmd = tokens[i++];
       }
+
       if (cmd === 'M' || cmd === 'm') {
         flushSub();
         const x = nextNum(), y = nextNum();
         cx = cmd === 'm' ? cx + x : x;
         cy = cmd === 'm' ? cy + y : y;
         startX = cx; startY = cy;
-        currentSub.push(`M ${cx} ${cy}`);
+        lastCtrlX = cx; lastCtrlY = cy;
+        const [sx, sy] = toScene(cx, cy);
+        currentOps.push({ type: 'M', pts: [[sx, sy]] });
         cmd = cmd === 'm' ? 'l' : 'L';
+        lastCmd = 'M';
       } else if (cmd === 'L' || cmd === 'l') {
         const x = nextNum(), y = nextNum();
         cx = cmd === 'l' ? cx + x : x;
         cy = cmd === 'l' ? cy + y : y;
-        currentSub.push(`L ${cx} ${cy}`);
+        lastCtrlX = cx; lastCtrlY = cy;
+        const [sx, sy] = toScene(cx, cy);
+        currentOps.push({ type: 'L', pts: [[sx, sy]] });
+        lastCmd = 'L';
       } else if (cmd === 'H' || cmd === 'h') {
         const x = nextNum();
         cx = cmd === 'h' ? cx + x : x;
-        currentSub.push(`L ${cx} ${cy}`);
+        lastCtrlX = cx; lastCtrlY = cy;
+        const [sx, sy] = toScene(cx, cy);
+        currentOps.push({ type: 'L', pts: [[sx, sy]] });
+        lastCmd = 'L';
       } else if (cmd === 'V' || cmd === 'v') {
         const y = nextNum();
         cy = cmd === 'v' ? cy + y : y;
-        currentSub.push(`L ${cx} ${cy}`);
+        lastCtrlX = cx; lastCtrlY = cy;
+        const [sx, sy] = toScene(cx, cy);
+        currentOps.push({ type: 'L', pts: [[sx, sy]] });
+        lastCmd = 'L';
       } else if (cmd === 'C' || cmd === 'c') {
         const x1 = nextNum(), y1 = nextNum(), x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
         const ax1 = cmd === 'c' ? cx + x1 : x1;
@@ -462,86 +488,117 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
         const ay2 = cmd === 'c' ? cy + y2 : y2;
         cx = cmd === 'c' ? cx + x : x;
         cy = cmd === 'c' ? cy + y : y;
-        currentSub.push(`C ${ax1} ${ay1} ${ax2} ${ay2} ${cx} ${cy}`);
+        lastCtrlX = ax2; lastCtrlY = ay2;
+        currentOps.push({
+          type: 'C',
+          pts: [toScene(ax1, ay1), toScene(ax2, ay2), toScene(cx, cy)]
+        });
+        lastCmd = 'C';
       } else if (cmd === 'S' || cmd === 's') {
         const x2 = nextNum(), y2 = nextNum(), x = nextNum(), y = nextNum();
+        const ax1 = (lastCmd === 'C' || lastCmd === 'S') ? 2 * cx - lastCtrlX : cx;
+        const ay1 = (lastCmd === 'C' || lastCmd === 'S') ? 2 * cy - lastCtrlY : cy;
         const ax2 = cmd === 's' ? cx + x2 : x2;
         const ay2 = cmd === 's' ? cy + y2 : y2;
         cx = cmd === 's' ? cx + x : x;
         cy = cmd === 's' ? cy + y : y;
-        currentSub.push(`S ${ax2} ${ay2} ${cx} ${cy}`);
+        lastCtrlX = ax2; lastCtrlY = ay2;
+        currentOps.push({
+          type: 'C',
+          pts: [toScene(ax1, ay1), toScene(ax2, ay2), toScene(cx, cy)]
+        });
+        lastCmd = 'S';
       } else if (cmd === 'Q' || cmd === 'q') {
         const x1 = nextNum(), y1 = nextNum(), x = nextNum(), y = nextNum();
         const ax1 = cmd === 'q' ? cx + x1 : x1;
         const ay1 = cmd === 'q' ? cy + y1 : y1;
-        cx = cmd === 'q' ? cx + x : x;
-        cy = cmd === 'q' ? cy + y : y;
-        currentSub.push(`Q ${ax1} ${ay1} ${cx} ${cy}`);
+        const endX = cmd === 'q' ? cx + x : x;
+        const endY = cmd === 'q' ? cy + y : y;
+        // Elevate quadratic Bezier to cubic Bezier (AM natively uses C curves)
+        const c1x = cx + (2 / 3) * (ax1 - cx);
+        const c1y = cy + (2 / 3) * (ay1 - cy);
+        const c2x = endX + (2 / 3) * (ax1 - endX);
+        const c2y = endY + (2 / 3) * (ay1 - endY);
+        cx = endX; cy = endY;
+        lastCtrlX = ax1; lastCtrlY = ay1;
+        currentOps.push({
+          type: 'C',
+          pts: [toScene(c1x, c1y), toScene(c2x, c2y), toScene(cx, cy)]
+        });
+        lastCmd = 'Q';
       } else if (cmd === 'T' || cmd === 't') {
         const x = nextNum(), y = nextNum();
-        cx = cmd === 't' ? cx + x : x;
-        cy = cmd === 't' ? cy + y : y;
-        currentSub.push(`T ${cx} ${cy}`);
+        const ax1 = (lastCmd === 'Q' || lastCmd === 'T') ? 2 * cx - lastCtrlX : cx;
+        const ay1 = (lastCmd === 'Q' || lastCmd === 'T') ? 2 * cy - lastCtrlY : cy;
+        const endX = cmd === 't' ? cx + x : x;
+        const endY = cmd === 't' ? cy + y : y;
+        const c1x = cx + (2 / 3) * (ax1 - cx);
+        const c1y = cy + (2 / 3) * (ay1 - cy);
+        const c2x = endX + (2 / 3) * (ax1 - endX);
+        const c2y = endY + (2 / 3) * (ay1 - endY);
+        cx = endX; cy = endY;
+        lastCtrlX = ax1; lastCtrlY = ay1;
+        currentOps.push({
+          type: 'C',
+          pts: [toScene(c1x, c1y), toScene(c2x, c2y), toScene(cx, cy)]
+        });
+        lastCmd = 'T';
       } else if (cmd === 'A' || cmd === 'a') {
         const rx = nextNum(), ry = nextNum(), rot = nextNum(), laf = nextNum(), sf = nextNum(), x = nextNum(), y = nextNum();
-        cx = cmd === 'a' ? cx + x : x;
-        cy = cmd === 'a' ? cy + y : y;
-        currentSub.push(`A ${rx} ${ry} ${rot} ${laf} ${sf} ${cx} ${cy}`);
+        const endX = cmd === 'a' ? cx + x : x;
+        const endY = cmd === 'a' ? cy + y : y;
+        // Sample arc into smooth line segments so AM never fails on SVG A commands
+        const arcProps = new svgPathProperties(`M ${cx} ${cy} A ${rx} ${ry} ${rot} ${laf} ${sf} ${endX} ${endY}`);
+        const aLen = arcProps.getTotalLength();
+        const segs = Math.min(32, Math.max(6, Math.ceil(aLen / 8)));
+        for (let s = 1; s <= segs; s++) {
+          const p = arcProps.getPointAtLength((s / segs) * aLen);
+          currentOps.push({ type: 'L', pts: [toScene(p.x, p.y)] });
+        }
+        cx = endX; cy = endY;
+        lastCtrlX = cx; lastCtrlY = cy;
+        lastCmd = 'A';
       } else if (cmd === 'Z' || cmd === 'z') {
         cx = startX; cy = startY;
-        currentSub.push('Z');
+        currentOps.push({ type: 'Z', pts: [] });
         flushSub();
+        lastCmd = 'Z';
       } else {
         i++;
       }
     }
     flushSub();
-    return result;
-  }
 
-  function samplePathPolygons(d, elTransform) {
-    const subpaths = [];
-    try {
-      const absSubDs = splitSubpathsAbsolute(d);
-      for (const subD of absSubDs) {
-        const subProps = new svgPathProperties(subD);
-        const len = subProps.getTotalLength();
-        if (!Number.isFinite(len) || len <= 0.5) continue;
-        const steps = Math.min(280, Math.max(16, Math.ceil(len / 3)));
-        const pts = [];
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-
-        for (let i = 0; i < steps; i++) {
-          const pt = subProps.getPointAtLength((i / steps) * len);
-          const txPtX = pt.x * elTransform.sx + elTransform.tx;
-          const txPtY = pt.y * elTransform.sy + elTransform.ty;
-          const sceneX = (txPtX - vbX) * scaleX;
-          const sceneY = (txPtY - vbY) * scaleY;
-          if (sceneX < minX) minX = sceneX;
-          if (sceneY < minY) minY = sceneY;
-          if (sceneX > maxX) maxX = sceneX;
-          if (sceneY > maxY) maxY = sceneY;
-          pts.push([sceneX, sceneY]);
-        }
-
-        if (pts.length >= 3) {
-          const centerX = (minX + maxX) / 2;
-          const centerY = (minY + maxY) / 2;
-          // Use exact Alight Motion vector format: <property name="v" type="vec2" value="x,y"/> inside <path closed="true">
-          // Also keep coordinates relative to shape center so location places the polygon accurately on the canvas
-          const localPts = pts.map(([sx, sy]) => [
-            Number((sx - centerX).toFixed(2)),
-            Number((sy - centerY).toFixed(2))
-          ]);
-          subpaths.push({
-            centerX: Number(centerX.toFixed(2)),
-            centerY: Number(centerY.toFixed(2)),
-            pts: localPts
-          });
+    return rawSubpaths.map(ops => {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const op of ops) {
+        for (const [px, py] of op.pts) {
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
         }
       }
-    } catch (_) {}
-    return subpaths;
+      if (!Number.isFinite(minX)) return null;
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+
+      const dParts = ops.map(op => {
+        if (op.type === 'Z') return 'Z';
+        const coords = op.pts
+          .map(([px, py]) => `${(px - centerX).toFixed(2)} ${(py - centerY).toFixed(2)}`)
+          .join(' ');
+        return `${op.type} ${coords}`;
+      });
+
+      return {
+        centerX: centerX.toFixed(6),
+        centerY: centerY.toFixed(6),
+        boxW: maxX - minX,
+        boxH: maxY - minY,
+        d: dParts.join(' ')
+      };
+    }).filter(Boolean);
   }
 
   const root = create({ version: '1.0', encoding: 'UTF-8' })
@@ -551,18 +608,20 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       height: String(height),
       exportWidth: String(width),
       exportHeight: String(height),
-      fps: '60',
-      totalTime: '5000',
+      precompose: 'dynamicResolution',
       bgcolor: '#00000000',
-      amver: '358',
+      totalTime: '5000',
+      fps: '60',
+      modifiedTime: String(Date.now()),
+      amver: '1028425',
       ffver: '106',
-      am: 'com.alightcreative.motion/5.0.270.1002538',
+      am: 'com.alightcreative.motion/5.0.273.1028425',
       amplatform: 'android',
       retime: 'freeze',
       retimeAdaptFPS: 'false'
     });
 
-  let layerId = 1000001;
+  let layerId = 101;
 
   $('path, rect, circle, ellipse, polygon, polyline').each((idx, el) => {
     const tag = el.tagName.toLowerCase();
@@ -578,23 +637,15 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
       const cx = Number($(el).attr('cx') || 0);
       const cy = Number($(el).attr('cy') || 0);
       const r = Number($(el).attr('r') || 50);
-      const pts = [];
-      for (let i = 0; i < 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        pts.push(`${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}`);
-      }
-      d = `M ${pts[0]} L ${pts.slice(1).join(' L ')} Z`;
+      const k = 0.5522847498;
+      d = `M ${cx} ${cy - r} C ${cx + r * k} ${cy - r} ${cx + r} ${cy - r * k} ${cx + r} ${cy} C ${cx + r} ${cy + r * k} ${cx + r * k} ${cy + r} ${cx} ${cy + r} C ${cx - r * k} ${cy + r} ${cx - r} ${cy + r * k} ${cx - r} ${cy} C ${cx - r} ${cy - r * k} ${cx - r * k} ${cy - r} ${cx} ${cy - r} Z`;
     } else if (tag === 'ellipse') {
       const cx = Number($(el).attr('cx') || 0);
       const cy = Number($(el).attr('cy') || 0);
       const rx = Number($(el).attr('rx') || 50);
       const ry = Number($(el).attr('ry') || 50);
-      const pts = [];
-      for (let i = 0; i < 48; i++) {
-        const a = (i / 48) * Math.PI * 2;
-        pts.push(`${cx + Math.cos(a) * rx} ${cy + Math.sin(a) * ry}`);
-      }
-      d = `M ${pts[0]} L ${pts.slice(1).join(' L ')} Z`;
+      const k = 0.5522847498;
+      d = `M ${cx} ${cy - ry} C ${cx + rx * k} ${cy - ry} ${cx + rx} ${cy - ry * k} ${cx + rx} ${cy} C ${cx + rx} ${cy + ry * k} ${cx + rx * k} ${cy + ry} ${cx} ${cy + ry} C ${cx - rx * k} ${cy + ry} ${cx - rx} ${cy + ry * k} ${cx - rx} ${cy} C ${cx - rx} ${cy - ry * k} ${cx - rx * k} ${cy - ry} ${cx} ${cy - ry} Z`;
     } else if (tag === 'polygon' || tag === 'polyline') {
       const pts = ($(el).attr('points') || '').trim().split(/[\s,]+/);
       if (pts.length >= 4) {
@@ -611,60 +662,59 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     const strokeHex = normalizeColor(rawStroke, '#00000000');
     const elTransform = getCumulativeTransform(el);
 
-    const subpaths = samplePathPolygons(d, elTransform);
+    const subpaths = convertPathToAMSubpaths(d, elTransform);
     if (!subpaths.length) return;
 
     subpaths.forEach((sub, subIdx) => {
-      // Alight Motion native vector shape schema uses s=".custom" with <path closed="true"> containing <v p="x,y"/> or <property name="v" type="vec2" value="x,y"/>
+      // Skip tiny noise specks (< 1.5px)
+      if (sub.boxW < 1.5 && sub.boxH < 1.5) return;
+
+      // Exact Alight Motion native vector schema (verified from am-code & Image-to-vektor.xml):
+      // NO s= attribute on <shape>, with <path d="M ... C ... Z" /> child!
       const shape = root.ele('shape', {
         id: String(layerId++),
-        label: `Layer_${idx + 1}_${subIdx + 1}`,
+        label: `Shape_${idx + 1}_${subIdx + 1}`,
         startTime: '0',
         endTime: '5000',
         fillType: fillHex === '#00000000' ? 'none' : 'color',
-        s: '.custom'
+        mediaFillMode: 'fill'
       });
 
       const transform = shape.ele('transform');
-      transform.ele('location', { value: `${sub.centerX},${sub.centerY},0.0` });
-      transform.ele('scale', { value: '1.0,1.0' });
-      transform.ele('rotation', { value: '0.0' });
-      transform.ele('opacity', { value: '1.0' });
+      transform.ele('location', { value: `${sub.centerX},${sub.centerY},0.000000` });
 
       if (fillHex !== '#00000000') {
         shape.ele('fillColor', { value: fillHex });
       }
 
       if (strokeHex !== '#00000000' && strokeWidth > 0) {
-        const strokeEl = shape.ele('stroke', {
+        const ps = shape.ele('path-stroke', {
           direction: 'centered',
-          size: String(Number((strokeWidth * scaleX * elTransform.sx).toFixed(2))),
           endCap: 'round',
           join: 'round'
         });
-        strokeEl.ele('color', { value: strokeHex });
+        ps.ele('color', { value: strokeHex });
+        ps.ele('size', { value: (strokeWidth * scaleX * elTransform.sx).toFixed(6) });
       }
 
-      const pathEl = shape.ele('path', { closed: 'true' });
-      for (const [px, py] of sub.pts) {
-        pathEl.ele('v', { p: `${px},${py}` });
-      }
+      shape.ele('path', { d: sub.d });
     });
   });
 
-  if (layerId === 1000001) {
+  if (layerId === 101) {
     const shape = root.ele('shape', {
       id: String(layerId++),
       label: 'Empty_Shape',
       startTime: '0',
       endTime: '5000',
       fillType: 'color',
+      mediaFillMode: 'fill',
       s: '.rect'
     });
     const transform = shape.ele('transform');
-    transform.ele('location', { value: `${width / 2},${height / 2},0.0` });
+    transform.ele('location', { value: `${(width / 2).toFixed(6)},${(height / 2).toFixed(6)},0.000000` });
     shape.ele('fillColor', { value: '#ffffffff' });
-    shape.ele('property', { name: 'size', type: 'vec2', value: '100.0,100.0' });
+    shape.ele('property', { name: 'size', type: 'vec2', value: '100.000000,100.000000' });
   }
 
   return root.end({ prettyPrint: true });
