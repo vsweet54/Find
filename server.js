@@ -328,6 +328,10 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
   const skipWhiteBg = Boolean(options.skipWhiteBg);
   const maxLayers = Number(options.maxLayers) || 400;
   const aspect = (options.aspect || 'original').toLowerCase();
+  const durationSec = Math.min(60, Math.max(1, Number(options.duration) || 5));
+  const totalTimeMs = String(Math.round(durationSec * 1000));
+  const fpsVal = [24, 25, 30, 60].includes(Number(options.fps)) ? String(Number(options.fps)) : '60';
+  const holeMode = (options.holeMode || 'exclude').toLowerCase();
 
   const $ = cheerio.load(svgString, { xmlMode: true });
   const svgEl = $('svg');
@@ -609,6 +613,10 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
       });
 
       return {
+        minX,
+        minY,
+        maxX,
+        maxY,
         centerX: centerX.toFixed(6),
         centerY: centerY.toFixed(6),
         boxW: maxX - minX,
@@ -627,8 +635,8 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
       exportHeight: String(height),
       precompose: 'dynamicResolution',
       bgcolor: '#00000000',
-      totalTime: '5000',
-      fps: '60',
+      totalTime: totalTimeMs,
+      fps: fpsVal,
       modifiedTime: String(Date.now()),
       amver: '1028425',
       ffver: '106',
@@ -682,6 +690,9 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
     const subpaths = convertPathToAMSubpaths(d, elTransform);
     if (!subpaths.length) return;
 
+    // Sort subpaths outer-first by area so enclosing contour is always emitted before inner holes
+    subpaths.sort((a, b) => (b.boxW * b.boxH) - (a.boxW * a.boxH));
+
     subpaths.forEach((sub, subIdx) => {
       if (layerId - 101 >= maxLayers) return;
       // Skip tiny noise specks (< 1.5px)
@@ -693,16 +704,29 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
       // Skip near-white outer backdrop shapes when skipWhiteBg is active
       if (skipWhiteBg && /^#ff(f[8-9a-f]){3}$/i.test(fillHex) && sub.boxW > artW * 0.55 && sub.boxH > artH * 0.55) return;
 
-      // Exact Alight Motion native vector schema (verified from am-code & Image-to-vektor.xml):
-      // NO s= attribute on <shape>, with <path d="M ... C ... Z" /> child!
-      const shape = root.ele('shape', {
+      // Detect if this subpath is an enclosed hole inside a larger subpath of the same path
+      const isEnclosedHole = subIdx > 0 && subpaths.slice(0, subIdx).some(outer =>
+        sub.minX > outer.minX + 0.5 &&
+        sub.maxX < outer.maxX - 0.5 &&
+        sub.minY > outer.minY + 0.5 &&
+        sub.maxY < outer.maxY - 0.5
+      );
+
+      const shapeAttrs = {
         id: String(layerId++),
-        label: `Shape_${layerId - 100}`,
+        label: isEnclosedHole ? `Hole_${layerId - 100}` : `Shape_${layerId - 100}`,
         startTime: '0',
-        endTime: '5000',
+        endTime: totalTimeMs,
         fillType: fillHex === '#00000000' ? 'none' : 'color',
         mediaFillMode: 'fill'
-      });
+      };
+      if (isEnclosedHole && holeMode === 'exclude') {
+        shapeAttrs.blending = 'exclude';
+      }
+
+      // Exact Alight Motion native vector schema (verified from am-code & Image-to-vektor.xml):
+      // NO s= attribute on <shape>, with <path d="M ... C ... Z" /> child!
+      const shape = root.ele('shape', shapeAttrs);
 
       const transform = shape.ele('transform');
       transform.ele('location', { value: `${sub.centerX},${sub.centerY},0.000000` });
@@ -730,7 +754,7 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
       id: String(layerId++),
       label: 'Empty_Shape',
       startTime: '0',
-      endTime: '5000',
+      endTime: totalTimeMs,
       fillType: 'color',
       mediaFillMode: 'fill',
       s: '.rect'
@@ -751,7 +775,11 @@ app.post('/api/convert/svg-to-am-xml', upload.single('svg_file'), (req, res) => 
       return res.status(400).json({ status: false, error: 'Kirim raw SVG di body {"svg": "<svg>...</svg>"} atau upload field "svg_file"' });
     }
     const title = req.body.title || 'SVG_Vector_Import';
-    const xml = svgToAlightMotionXml(svgContent, title);
+    const xml = svgToAlightMotionXml(svgContent, title, {
+      duration: req.body.duration,
+      fps: req.body.fps,
+      holeMode: req.body.hole_mode || 'exclude'
+    });
 
     if (req.query.download === 'true') {
       res.setHeader('Content-Type', 'application/xml');
@@ -862,7 +890,10 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
       skipFullBg: skipBg,
       skipWhiteBg: skipBg,
       aspect,
-      maxLayers: prof.maxLayers
+      maxLayers: prof.maxLayers,
+      duration: req.body.duration,
+      fps: req.body.fps,
+      holeMode: 'exclude'
     });
 
     if (req.query.download === 'true') {
@@ -1682,6 +1713,45 @@ app.get('/api/spotify/info', async (req, res) => {
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }
+});
+
+// ==========================================
+// SITEMAP.XML & ROBOTS.TXT FOR SEO & DEEP-LINKS
+// ==========================================
+const TOOL_SLUGS = [
+  'pinterest-search', 'pinterest-download', 'youtube-search', 'youtube-download',
+  'alightmotion-preset', 'image-to-svg', 'svg-to-am-xml', 'image-to-am-xml',
+  'tools-unshorten', 'tools-upscale', 'tiktok-download', 'tools-web-meta',
+  'tools-github-repo', 'tools-npm-info', 'tools-qrcode', 'tools-image-convert',
+  'tools-dns-lookup', 'tools-ip-info', 'tools-http-headers', 'tools-currency',
+  'tools-image-inspect', 'tools-whois', 'tools-pypi-info', 'tools-bmkg-gempa',
+  'tools-weather', 'tools-crypto', 'tools-crypto-hash', 'spotify-info'
+];
+
+app.get('/sitemap.xml', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000';
+  const baseUrl = `${proto}://${host}`;
+  const lastmod = new Date().toISOString().split('T')[0];
+
+  const urls = [
+    `  <url>\n    <loc>${baseUrl}/</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+    ...TOOL_SLUGS.map(slug =>
+      `  <url>\n    <loc>${baseUrl}/?tool=${encodeURIComponent(slug)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.85</priority>\n  </url>`
+    )
+  ].join('\n');
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`;
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.send(xml);
+});
+
+app.get('/robots.txt', (req, res) => {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000';
+  const baseUrl = `${proto}://${host}`;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.send(`User-agent: *\nAllow: /\n\nSitemap: ${baseUrl}/sitemap.xml\n`);
 });
 
 if (require.main === module) {
