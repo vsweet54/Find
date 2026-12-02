@@ -322,7 +322,8 @@ app.post('/api/convert/image-to-svg', upload.single('image'), async (req, res) =
 // ==========================================
 // 6. SVG TO ALIGHT MOTION XML CONVERTER
 // ==========================================
-function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
+function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', options = {}) {
+  const skipFullBg = Boolean(options.skipFullBg);
   const $ = cheerio.load(svgString, { xmlMode: true });
   const svgEl = $('svg');
   const viewBoxRaw = (svgEl.attr('viewBox') || '0 0 1080 1080').trim().split(/[\s,]+/).map(Number);
@@ -668,6 +669,8 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import') {
     subpaths.forEach((sub, subIdx) => {
       // Skip tiny noise specks (< 1.5px)
       if (sub.boxW < 1.5 && sub.boxH < 1.5) return;
+      // Skip full-canvas background rectangle if requested
+      if (skipFullBg && sub.boxW > width * 0.88 && sub.boxH > height * 0.88) return;
 
       // Exact Alight Motion native vector schema (verified from am-code & Image-to-vektor.xml):
       // NO s= attribute on <shape>, with <path d="M ... C ... Z" /> child!
@@ -755,34 +758,29 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
     }
 
     const customColor = req.body.color && req.body.color.trim() ? req.body.color.trim() : null;
-    const steps = Math.min(8, Math.max(2, Number(req.body.colors) || 4));
+    const kColors = Math.min(8, Math.max(2, Number(req.body.colors) || 5));
     const title = req.body.title || 'Image_To_AM_Preset';
+    const keepBackground = req.body.keep_bg === 'true' || req.body.keep_bg === true;
 
-    // Resize large photos to max 720px on longest side for crisp, fast vector layers without bloating XML vertex count
+    // Resize large photos to max 640px on longest side for crisp, fast vector tracing
     const meta = await sharp(imgBuffer).metadata();
-    const maxDim = 720;
+    const maxDim = 640;
     const scaleDown = Math.max(meta.width || 1, meta.height || 1) > maxDim;
     const baseImg = sharp(imgBuffer)
       .resize(scaleDown ? { width: maxDim, height: maxDim, fit: 'inside' } : undefined)
-      .flatten({ background: { r: 255, g: 255, b: 255 } });
+      .ensureAlpha();
 
-    const { data: rawPixels, info } = await baseImg.raw().toBuffer({ resolveWithObject: true });
+    const { data: rgbaPixels, info } = await baseImg.raw().toBuffer({ resolveWithObject: true });
     const w = info.width;
     const h = info.height;
-    const channels = info.channels;
+    const totalPixels = w * h;
 
-    // Build posterized luminance/color layers from light-to-dark so Alight Motion stacks shapes accurately
-    const grayBuffer = await sharp(rawPixels, { raw: { width: w, height: h, channels } })
-      .grayscale()
-      .raw()
-      .toBuffer();
-
-    const traceLayer = (maskBuf, hexColor) => new Promise((resolve, reject) => {
+    const traceMask = (maskBuf, hexColor) => new Promise((resolve, reject) => {
       sharp(maskBuf, { raw: { width: w, height: h, channels: 1 } })
         .png()
         .toBuffer()
         .then(pngBuf => {
-          potrace.trace(pngBuf, { color: hexColor, threshold: 128, turdSize: 4, optTolerance: 0.35 }, (err, svg) => {
+          potrace.trace(pngBuf, { color: hexColor, threshold: 128, turdSize: 5, optTolerance: 0.35 }, (err, svg) => {
             if (err) reject(err);
             else resolve(svg);
           });
@@ -791,54 +789,174 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
     });
 
     const layerSvgs = [];
+
     if (customColor) {
       const thresh = req.body.threshold ? Number(req.body.threshold) : 128;
-      const mask = Buffer.alloc(w * h);
-      for (let i = 0; i < w * h; i++) mask[i] = grayBuffer[i] < thresh ? 0 : 255;
-      const svg = await traceLayer(mask, customColor);
+      const mask = Buffer.alloc(totalPixels, 255);
+      for (let i = 0; i < totalPixels; i++) {
+        const idx = i * 4;
+        const a = rgbaPixels[idx + 3];
+        if (a < 64) continue;
+        const lum = 0.299 * rgbaPixels[idx] + 0.587 * rgbaPixels[idx + 1] + 0.114 * rgbaPixels[idx + 2];
+        if (lum < thresh) mask[i] = 0;
+      }
+      const svg = await traceMask(mask, customColor);
       layerSvgs.push(svg);
     } else {
-      // Multi-tone color sampling: group pixels into luminance bands and compute average RGB per band
-      for (let s = 0; s < steps; s++) {
-        const upperCutoff = Math.round(242 - (s * (220 / steps)));
-        const lowerCutoff = s === steps - 1 ? -1 : Math.round(242 - ((s + 1) * (220 / steps)));
-        const mask = Buffer.alloc(w * h);
-        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+      // Collect opaque/semi-opaque RGB samples for K-Means clustering
+      const opaqueIndices = [];
+      for (let i = 0; i < totalPixels; i++) {
+        if (rgbaPixels[i * 4 + 3] >= 96) opaqueIndices.push(i);
+      }
 
-        for (let i = 0; i < w * h; i++) {
-          const gVal = grayBuffer[i];
-          if (gVal <= upperCutoff) {
-            mask[i] = 0; // foreground in potrace
-            if (gVal > lowerCutoff) {
-              const pIdx = i * channels;
-              rSum += rawPixels[pIdx];
-              gSum += rawPixels[pIdx + 1];
-              bSum += rawPixels[pIdx + 2];
-              count++;
-            }
-          } else {
-            mask[i] = 255;
+      if (opaqueIndices.length === 0) {
+        return res.status(400).json({ status: false, error: 'Gambar sepenuhnya transparan.' });
+      }
+
+      // Stride-sample up to ~12,000 pixels for fast deterministic K-Means++ initialization & convergence
+      const sampleStep = Math.max(1, Math.floor(opaqueIndices.length / 12000));
+      const samples = [];
+      for (let s = 0; s < opaqueIndices.length; s += sampleStep) {
+        const p = opaqueIndices[s] * 4;
+        samples.push([rgbaPixels[p], rgbaPixels[p + 1], rgbaPixels[p + 2]]);
+      }
+
+      const actualK = Math.min(kColors, samples.length);
+      // Deterministic farthest-first (K-Means++) centroid seeding so distinct vibrant colors are captured
+      const centroids = [samples[0].slice()];
+      while (centroids.length < actualK) {
+        let bestIdx = 0;
+        let bestDist = -1;
+        for (let s = 0; s < samples.length; s++) {
+          const [r, g, b] = samples[s];
+          let minD = Infinity;
+          for (const [cr, cg, cb] of centroids) {
+            const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+            if (d < minD) minD = d;
+          }
+          if (minD > bestDist) {
+            bestDist = minD;
+            bestIdx = s;
           }
         }
+        if (bestDist <= 0) break;
+        centroids.push(samples[bestIdx].slice());
+      }
 
-        if (count < 15) continue;
-        const avgR = Math.round(rSum / count).toString(16).padStart(2, '0');
-        const avgG = Math.round(gSum / count).toString(16).padStart(2, '0');
-        const avgB = Math.round(bSum / count).toString(16).padStart(2, '0');
-        const layerHex = `#${avgR}${avgG}${avgB}`;
-        const svg = await traceLayer(mask, layerHex);
+      // Run 10 K-Means iterations on sampled pixels
+      const kCount = centroids.length;
+      for (let iter = 0; iter < 10; iter++) {
+        const sumR = new Float64Array(kCount);
+        const sumG = new Float64Array(kCount);
+        const sumB = new Float64Array(kCount);
+        const counts = new Uint32Array(kCount);
+
+        for (let s = 0; s < samples.length; s++) {
+          const [r, g, b] = samples[s];
+          let bestC = 0;
+          let bestD = Infinity;
+          for (let c = 0; c < kCount; c++) {
+            const d = (r - centroids[c][0]) ** 2 + (g - centroids[c][1]) ** 2 + (b - centroids[c][2]) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              bestC = c;
+            }
+          }
+          sumR[bestC] += r;
+          sumG[bestC] += g;
+          sumB[bestC] += b;
+          counts[bestC]++;
+        }
+
+        for (let c = 0; c < kCount; c++) {
+          if (counts[c] > 0) {
+            centroids[c][0] = sumR[c] / counts[c];
+            centroids[c][1] = sumG[c] / counts[c];
+            centroids[c][2] = sumB[c] / counts[c];
+          }
+        }
+      }
+
+      // Assign every opaque pixel to its nearest RGB centroid and measure border contact to detect outer background
+      const labels = new Int16Array(totalPixels).fill(-1);
+      const clusterCounts = new Uint32Array(kCount);
+      const borderHits = new Uint32Array(kCount);
+      const trueSumR = new Float64Array(kCount);
+      const trueSumG = new Float64Array(kCount);
+      const trueSumB = new Float64Array(kCount);
+
+      for (let i = 0; i < opaqueIndices.length; i++) {
+        const pixIdx = opaqueIndices[i];
+        const p = pixIdx * 4;
+        const r = rgbaPixels[p], g = rgbaPixels[p + 1], b = rgbaPixels[p + 2];
+
+        let bestC = 0;
+        let bestD = Infinity;
+        for (let c = 0; c < kCount; c++) {
+          const d = (r - centroids[c][0]) ** 2 + (g - centroids[c][1]) ** 2 + (b - centroids[c][2]) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            bestC = c;
+          }
+        }
+        labels[pixIdx] = bestC;
+        clusterCounts[bestC]++;
+        trueSumR[bestC] += r;
+        trueSumG[bestC] += g;
+        trueSumB[bestC] += b;
+
+        const x = pixIdx % w;
+        const y = (pixIdx - x) / w;
+        if (x <= 2 || x >= w - 3 || y <= 2 || y >= h - 3) {
+          borderHits[bestC]++;
+        }
+      }
+
+      const borderPerimeter = 2 * (w + h) * 3;
+      const clusters = [];
+      const minClusterPixels = Math.max(24, Math.floor(opaqueIndices.length * 0.008));
+      for (let c = 0; c < kCount; c++) {
+        if (clusterCounts[c] < minClusterPixels) continue;
+        const avgR = Math.round(trueSumR[c] / clusterCounts[c]);
+        const avgG = Math.round(trueSumG[c] / clusterCounts[c]);
+        const avgB = Math.round(trueSumB[c] / clusterCounts[c]);
+        const hex = '#' + [avgR, avgG, avgB].map(v => v.toString(16).padStart(2, '0')).join('');
+        const areaRatio = clusterCounts[c] / totalPixels;
+        const borderRatio = borderHits[c] / Math.max(1, borderPerimeter);
+        const isBackground = !keepBackground && (borderRatio > 0.32 && areaRatio > 0.30);
+        clusters.push({
+          c,
+          hex,
+          count: clusterCounts[c],
+          areaRatio,
+          borderRatio,
+          isBackground
+        });
+      }
+
+      const activeClusters = clusters.filter(cl => !cl.isBackground);
+      const finalClusters = activeClusters.length > 0 ? activeClusters : clusters;
+
+      // Sort largest area first (back-to-front stacking) so smaller foreground details sit cleanly on top
+      finalClusters.sort((a, b) => b.count - a.count);
+
+      for (const cl of finalClusters) {
+        const mask = Buffer.alloc(totalPixels, 255);
+        for (let i = 0; i < totalPixels; i++) {
+          if (labels[i] === cl.c) mask[i] = 0;
+        }
+        const svg = await traceMask(mask, cl.hex);
         layerSvgs.push(svg);
       }
     }
 
-    // Merge all traced <path> elements into one composite SVG with exact viewBox
     const combinedPaths = layerSvgs.map(s => {
       const $s = cheerio.load(s, { xmlMode: true });
       return $s('svg').html() || '';
     }).join('\n');
 
     const compositeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${combinedPaths}</svg>`;
-    const xml = svgToAlightMotionXml(compositeSvg, title);
+    const xml = svgToAlightMotionXml(compositeSvg, title, { skipFullBg: !keepBackground });
 
     if (req.query.download === 'true') {
       res.setHeader('Content-Type', 'application/xml');
