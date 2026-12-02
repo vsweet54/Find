@@ -1764,7 +1764,7 @@ app.get('/api/tiktok/profile', async (req, res) => {
         stats: {
           followers: s.followerCount ?? null,
           following: s.followingCount ?? null,
-          hearts: s.heartCount ?? s.heart ?? null,
+          hearts: (typeof (s.heartCount ?? s.heart) === 'number' && (s.heartCount ?? s.heart) < 0) ? ((s.heartCount ?? s.heart) >>> 0) : (s.heartCount ?? s.heart ?? null),
           videos: s.videoCount ?? null,
           diggs: s.diggCount ?? null
         }
@@ -2084,29 +2084,67 @@ app.get('/api/tools/anime-search', async (req, res) => {
       return res.status(400).json({ status: false, error: 'Parameter ?q= (judul anime) wajib diisi' });
     }
     const limit = Math.min(15, Math.max(1, Number(req.query.limit) || 8));
-    const resp = await axios.get('https://api.jikan.moe/v4/anime', {
-      params: { q, limit, sfw: true },
-      timeout: 15000
-    });
 
-    const results = (resp.data?.data || []).map(item => ({
-      mal_id: item.mal_id,
-      title: item.title,
-      title_english: item.title_english || item.title,
-      type: item.type,
-      episodes: item.episodes,
-      status: item.status,
-      score: item.score,
-      year: item.year || item.aired?.prop?.from?.year || null,
-      studios: (item.studios || []).map(s => s.name).join(', ') || '-',
-      genres: (item.genres || []).map(g => g.name).join(', ') || '-',
-      synopsis: item.synopsis || '',
-      thumbnail: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || null,
-      trailer_url: item.trailer?.url || null,
-      url: item.url
-    }));
+    try {
+      const resp = await axios.get('https://api.jikan.moe/v4/anime', {
+        params: { q, limit, sfw: true },
+        timeout: 7000
+      });
+      const results = (resp.data?.data || []).map(item => ({
+        mal_id: item.mal_id,
+        title: item.title,
+        title_english: item.title_english || item.title,
+        type: item.type,
+        episodes: item.episodes,
+        status: item.status,
+        score: item.score,
+        year: item.year || item.aired?.prop?.from?.year || null,
+        studios: (item.studios || []).map(s => s.name).join(', ') || '-',
+        genres: (item.genres || []).map(g => g.name).join(', ') || '-',
+        synopsis: item.synopsis || '',
+        thumbnail: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || null,
+        trailer_url: item.trailer?.url || null,
+        url: item.url
+      }));
+      return res.json({ status: true, source: 'jikan', query: q, count: results.length, results });
+    } catch (_) {
+      // Fallback to AniList GraphQL API
+      const gql = `query ($search: String, $perPage: Int) {
+        Page(page: 1, perPage: $perPage) {
+          media(search: $search, type: ANIME, isAdult: false) {
+            id idMal format episodes status averageScore seasonYear siteUrl
+            title { romaji english }
+            description(asHtml: false)
+            coverImage { large }
+            genres
+            studios(isMain: true) { nodes { name } }
+            trailer { id site }
+          }
+        }
+      }`;
+      const alResp = await axios.post('https://graphql.anilist.co', {
+        query: gql,
+        variables: { search: q, perPage: limit }
+      }, { timeout: 10000 });
 
-    res.json({ status: true, query: q, count: results.length, results });
+      const results = (alResp.data?.data?.Page?.media || []).map(m => ({
+        mal_id: m.idMal || m.id,
+        title: m.title?.romaji || m.title?.english || q,
+        title_english: m.title?.english || m.title?.romaji || q,
+        type: m.format || 'TV',
+        episodes: m.episodes,
+        status: m.status,
+        score: m.averageScore ? Number((m.averageScore / 10).toFixed(2)) : null,
+        year: m.seasonYear || null,
+        studios: (m.studios?.nodes || []).map(s => s.name).join(', ') || '-',
+        genres: (m.genres || []).join(', ') || '-',
+        synopsis: (m.description || '').replace(/<[^>]+>/g, ''),
+        thumbnail: m.coverImage?.large || null,
+        trailer_url: m.trailer?.site === 'youtube' ? `https://www.youtube.com/watch?v=${m.trailer.id}` : null,
+        url: m.siteUrl
+      }));
+      return res.json({ status: true, source: 'anilist', query: q, count: results.length, results });
+    }
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }
