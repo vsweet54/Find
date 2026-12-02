@@ -2085,30 +2085,8 @@ app.get('/api/tools/anime-search', async (req, res) => {
     }
     const limit = Math.min(15, Math.max(1, Number(req.query.limit) || 8));
 
+    // Primary: AniList GraphQL API
     try {
-      const resp = await axios.get('https://api.jikan.moe/v4/anime', {
-        params: { q, limit, sfw: true },
-        timeout: 7000
-      });
-      const results = (resp.data?.data || []).map(item => ({
-        mal_id: item.mal_id,
-        title: item.title,
-        title_english: item.title_english || item.title,
-        type: item.type,
-        episodes: item.episodes,
-        status: item.status,
-        score: item.score,
-        year: item.year || item.aired?.prop?.from?.year || null,
-        studios: (item.studios || []).map(s => s.name).join(', ') || '-',
-        genres: (item.genres || []).map(g => g.name).join(', ') || '-',
-        synopsis: item.synopsis || '',
-        thumbnail: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || null,
-        trailer_url: item.trailer?.url || null,
-        url: item.url
-      }));
-      return res.json({ status: true, source: 'jikan', query: q, count: results.length, results });
-    } catch (_) {
-      // Fallback to AniList GraphQL API
       const gql = `query ($search: String, $perPage: Int) {
         Page(page: 1, perPage: $perPage) {
           media(search: $search, type: ANIME, isAdult: false) {
@@ -2125,26 +2103,56 @@ app.get('/api/tools/anime-search', async (req, res) => {
       const alResp = await axios.post('https://graphql.anilist.co', {
         query: gql,
         variables: { search: q, perPage: limit }
-      }, { timeout: 10000 });
+      }, { timeout: 9000 });
 
-      const results = (alResp.data?.data?.Page?.media || []).map(m => ({
-        mal_id: m.idMal || m.id,
-        title: m.title?.romaji || m.title?.english || q,
-        title_english: m.title?.english || m.title?.romaji || q,
-        type: m.format || 'TV',
-        episodes: m.episodes,
-        status: m.status,
-        score: m.averageScore ? Number((m.averageScore / 10).toFixed(2)) : null,
-        year: m.seasonYear || null,
-        studios: (m.studios?.nodes || []).map(s => s.name).join(', ') || '-',
-        genres: (m.genres || []).join(', ') || '-',
-        synopsis: (m.description || '').replace(/<[^>]+>/g, ''),
-        thumbnail: m.coverImage?.large || null,
-        trailer_url: m.trailer?.site === 'youtube' ? `https://www.youtube.com/watch?v=${m.trailer.id}` : null,
-        url: m.siteUrl
-      }));
-      return res.json({ status: true, source: 'anilist', query: q, count: results.length, results });
-    }
+      const mediaList = alResp.data?.data?.Page?.media;
+      if (Array.isArray(mediaList) && mediaList.length > 0) {
+        const results = mediaList.map(m => ({
+          mal_id: m.idMal || m.id,
+          title: m.title?.romaji || m.title?.english || q,
+          title_english: m.title?.english || m.title?.romaji || q,
+          type: m.format || 'TV',
+          episodes: m.episodes,
+          status: m.status,
+          score: m.averageScore ? Number((m.averageScore / 10).toFixed(2)) : null,
+          year: m.seasonYear || null,
+          studios: (m.studios?.nodes || []).map(s => s.name).join(', ') || '-',
+          genres: (m.genres || []).join(', ') || '-',
+          synopsis: (m.description || '').replace(/<[^>]+>/g, ''),
+          thumbnail: m.coverImage?.large || null,
+          trailer_url: m.trailer?.site === 'youtube' ? `https://www.youtube.com/watch?v=${m.trailer.id}` : null,
+          url: m.siteUrl
+        }));
+        return res.json({ status: true, source: 'anilist', query: q, count: results.length, results });
+      }
+    } catch (_) {}
+
+    // Fallback: Kitsu Edge API
+    const kResp = await axios.get('https://kitsu.io/api/edge/anime', {
+      params: { 'filter[text]': q, 'page[limit]': limit },
+      timeout: 9000
+    });
+    const results = (kResp.data?.data || []).map(item => {
+      const attr = item.attributes || {};
+      const avg = attr.averageRating ? Number((Number(attr.averageRating) / 10).toFixed(2)) : null;
+      return {
+        mal_id: Number(item.id),
+        title: attr.canonicalTitle || attr.titles?.en || attr.titles?.en_jp || q,
+        title_english: attr.titles?.en || attr.canonicalTitle || q,
+        type: attr.subtype || 'TV',
+        episodes: attr.episodeCount ?? null,
+        status: attr.status || null,
+        score: avg,
+        year: attr.startDate ? Number(attr.startDate.slice(0, 4)) : null,
+        studios: '-',
+        genres: '-',
+        synopsis: attr.synopsis || '',
+        thumbnail: attr.posterImage?.large || attr.posterImage?.medium || attr.posterImage?.original || null,
+        trailer_url: attr.youtubeVideoId ? `https://www.youtube.com/watch?v=${attr.youtubeVideoId}` : null,
+        url: `https://kitsu.app/anime/${item.slug || item.id}`
+      };
+    });
+    return res.json({ status: true, source: 'kitsu', query: q, count: results.length, results });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }
@@ -2208,6 +2216,192 @@ app.get('/api/tools/web-reader', async (req, res) => {
 });
 
 // ==========================================
+// 36. BACKGROUND REMOVER (TRANSPARENT PNG)
+// ==========================================
+app.post('/api/tools/remove-bg', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer', timeout: 15000 });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const tolerance = Math.min(100, Math.max(5, Number(req.body.tolerance) || 32));
+    const { data, info } = await sharp(imgBuffer)
+      .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const w = info.width;
+    const h = info.height;
+    const total = w * h;
+    const visited = new Uint8Array(total);
+    const out = Buffer.from(data);
+
+    // Sample dominant border pixel as reference background color
+    const borderSamples = [];
+    for (let x = 0; x < w; x += Math.max(1, Math.floor(w / 32))) {
+      borderSamples.push([data[x * 4], data[x * 4 + 1], data[x * 4 + 2]]);
+      const bIdx = ((h - 1) * w + x) * 4;
+      borderSamples.push([data[bIdx], data[bIdx + 1], data[bIdx + 2]]);
+    }
+    const bgR = Math.round(borderSamples.reduce((a, c) => a + c[0], 0) / Math.max(1, borderSamples.length));
+    const bgG = Math.round(borderSamples.reduce((a, c) => a + c[1], 0) / Math.max(1, borderSamples.length));
+    const bgB = Math.round(borderSamples.reduce((a, c) => a + c[2], 0) / Math.max(1, borderSamples.length));
+
+    const queue = new Int32Array(total);
+    let head = 0;
+    let tail = 0;
+
+    for (let x = 0; x < w; x++) {
+      queue[tail++] = x;
+      queue[tail++] = (h - 1) * w + x;
+    }
+    for (let y = 0; y < h; y++) {
+      queue[tail++] = y * w;
+      queue[tail++] = y * w + (w - 1);
+    }
+
+    while (head < tail) {
+      const idx = queue[head++];
+      if (idx < 0 || idx >= total || visited[idx]) continue;
+      visited[idx] = 1;
+
+      const p = idx * 4;
+      const dist = Math.max(
+        Math.abs(data[p] - bgR),
+        Math.abs(data[p + 1] - bgG),
+        Math.abs(data[p + 2] - bgB)
+      );
+      if (dist > tolerance) continue;
+
+      // Soft edge feather near tolerance boundary
+      if (dist > tolerance * 0.72) {
+        const ratio = (dist - tolerance * 0.72) / Math.max(1, tolerance * 0.28);
+        out[p + 3] = Math.min(out[p + 3], Math.round(ratio * 255));
+      } else {
+        out[p + 3] = 0;
+      }
+
+      const x = idx % w;
+      const y = (idx - x) / w;
+      if (x > 0) queue[tail++] = idx - 1;
+      if (x < w - 1) queue[tail++] = idx + 1;
+      if (y > 0) queue[tail++] = idx - w;
+      if (y < h - 1) queue[tail++] = idx + w;
+    }
+
+    const pngOut = await sharp(out, { raw: { width: w, height: h, channels: 4 } })
+      .png({ compressionLevel: 6 })
+      .toBuffer();
+
+    res.json({
+      status: true,
+      width: w,
+      height: h,
+      detected_bg_hex: '#' + [bgR, bgG, bgB].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(),
+      tolerance,
+      size_kb: Number((pngOut.length / 1024).toFixed(2)),
+      data_url: `data:image/png;base64,${pngOut.toString('base64')}`
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 37. ALIGHT MOTION PRESET SEARCH (PUBLIC INDEX)
+// ==========================================
+app.get('/api/alightmotion/search', async (req, res) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) {
+      return res.status(400).json({ status: false, error: 'Parameter ?q= (kata kunci preset Alight Motion) wajib diisi' });
+    }
+    const limit = Math.min(12, Math.max(1, Number(req.query.limit) || 6));
+
+    // Search public GitHub preset/XML repositories & shared templates matching query
+    const ghResp = await axios.get('https://api.github.com/search/repositories', {
+      params: {
+        q: `${q} alight motion preset OR xml`,
+        sort: 'updated',
+        order: 'desc',
+        per_page: limit
+      },
+      headers: {
+        'User-Agent': 'All-in-One-Tools-App',
+        'Accept': 'application/vnd.github+json'
+      },
+      timeout: 10000
+    });
+
+    const items = (ghResp.data?.items || []).map(repo => ({
+      name: repo.name,
+      full_name: repo.full_name,
+      owner: repo.owner?.login || '-',
+      description: repo.description || 'Repositori preset / XML Alight Motion publik',
+      stars: repo.stargazers_count || 0,
+      updated_at: repo.updated_at ? repo.updated_at.split('T')[0] : null,
+      repo_url: repo.html_url,
+      zip_url: `${repo.html_url}/archive/refs/heads/${repo.default_branch || 'main'}.zip`
+    }));
+
+    res.json({
+      status: true,
+      query: q,
+      count: items.length,
+      items
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 38. PUBLIC MOVIE & TV CATALOG FINDER (TVMAZE)
+// ==========================================
+app.get('/api/tools/media-catalog', async (req, res) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) {
+      return res.status(400).json({ status: false, error: 'Parameter ?q= (judul film atau serial) wajib diisi' });
+    }
+    const limit = Math.min(12, Math.max(1, Number(req.query.limit) || 6));
+
+    const resp = await axios.get('https://api.tvmaze.com/search/shows', {
+      params: { q },
+      timeout: 10000
+    });
+
+    const results = (resp.data || []).slice(0, limit).map(entry => {
+      const show = entry.show || {};
+      return {
+        id: show.id,
+        title: show.name,
+        type: show.type || 'Show',
+        language: show.language || '-',
+        status: show.status || '-',
+        rating: show.rating?.average ?? null,
+        premiered: show.premiered || null,
+        network: show.network?.name || show.webChannel?.name || '-',
+        genres: (show.genres || []).join(', ') || '-',
+        summary: (show.summary || '').replace(/<[^>]+>/g, '').trim(),
+        thumbnail: show.image?.original || show.image?.medium || null,
+        url: show.url
+      };
+    });
+
+    res.json({ status: true, query: q, count: results.length, results });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
 // SITEMAP.XML & ROBOTS.TXT FOR SEO & DEEP-LINKS
 // ==========================================
 const TOOL_SLUGS = [
@@ -2219,7 +2413,8 @@ const TOOL_SLUGS = [
   'tools-compress-target', 'tools-grid-splitter', 'tools-dns-lookup', 'tools-ip-info',
   'tools-http-headers', 'tools-currency', 'tools-image-inspect', 'tools-whois',
   'tools-pypi-info', 'tools-bmkg-gempa', 'tools-weather', 'tools-anime-search',
-  'tools-crypto', 'tools-crypto-hash', 'spotify-info'
+  'tools-crypto', 'tools-crypto-hash', 'spotify-info',
+  'tools-remove-bg', 'alightmotion-search', 'tools-media-catalog'
 ];
 
 app.get("/api/download-source.zip", (req, res) => {
