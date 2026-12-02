@@ -11,6 +11,7 @@ const sharp = require('sharp');
 const { svgPathProperties } = require('svg-path-properties');
 const { create } = require('xmlbuilder2');
 const QRCode = require('qrcode');
+const JSZip = require('jszip');
 const fs = require('fs');
 const path = require('path');
 const dns = require('dns').promises;
@@ -1716,16 +1717,471 @@ app.get('/api/spotify/info', async (req, res) => {
 });
 
 // ==========================================
+// 29. TIKTOK PROFILE STALKER
+// ==========================================
+app.get('/api/tiktok/profile', async (req, res) => {
+  try {
+    const rawUser = (req.query.username || '').trim().replace(/^@+/, '');
+    if (!rawUser) {
+      return res.status(400).json({ status: false, error: 'Parameter ?username= wajib diisi (contoh: @khaby.lame)' });
+    }
+    const profileUrl = `https://www.tiktok.com/@${encodeURIComponent(rawUser)}`;
+    const resp = await axios.get(profileUrl, {
+      timeout: 15000,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9,id;q=0.8'
+      }
+    });
+
+    const html = String(resp.data || '');
+    const rehydrationMatch = html.match(/<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([\s\S]*?)<\/script>/);
+    let userInfo = null;
+    if (rehydrationMatch) {
+      try {
+        const parsed = JSON.parse(rehydrationMatch[1]);
+        const detail = parsed?.__DEFAULT_SCOPE__?.['webapp.user-detail'];
+        if (detail?.userInfo?.user) {
+          userInfo = detail.userInfo;
+        }
+      } catch (_) {}
+    }
+
+    if (userInfo?.user) {
+      const u = userInfo.user;
+      const s = userInfo.stats || {};
+      return res.json({
+        status: true,
+        profile_url: profileUrl,
+        id: u.id,
+        unique_id: u.uniqueId,
+        nickname: u.nickname,
+        avatar: u.avatarLarger || u.avatarMedium || u.avatarThumb,
+        signature: u.signature || '',
+        verified: Boolean(u.verified),
+        private_account: Boolean(u.privateAccount),
+        region: u.region || null,
+        stats: {
+          followers: s.followerCount ?? null,
+          following: s.followingCount ?? null,
+          hearts: s.heartCount ?? s.heart ?? null,
+          videos: s.videoCount ?? null,
+          diggs: s.diggCount ?? null
+        }
+      });
+    }
+
+    // Fallback: TikWM user search API
+    const fallback = await axios.post('https://www.tikwm.com/api/user/info', new URLSearchParams({ unique_id: rawUser }), {
+      timeout: 12000,
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    });
+    const d = fallback.data?.data;
+    if (d?.user) {
+      return res.json({
+        status: true,
+        profile_url: profileUrl,
+        id: d.user.id,
+        unique_id: d.user.uniqueId,
+        nickname: d.user.nickname,
+        avatar: d.user.avatarLarger || d.user.avatarMedium,
+        signature: d.user.signature || '',
+        verified: Boolean(d.user.verified),
+        private_account: Boolean(d.user.privateAccount),
+        region: d.user.region || null,
+        stats: {
+          followers: d.stats?.followerCount ?? null,
+          following: d.stats?.followingCount ?? null,
+          hearts: d.stats?.heartCount ?? null,
+          videos: d.stats?.videoCount ?? null
+        }
+      });
+    }
+
+    res.status(404).json({ status: false, error: 'Profil TikTok tidak ditemukan atau bersifat privat.' });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 30. INSTAGRAM PUBLIC PROFILE & POST INFO
+// ==========================================
+app.get('/api/instagram/info', async (req, res) => {
+  try {
+    let target = (req.query.url || req.query.username || '').trim();
+    if (!target) {
+      return res.status(400).json({ status: false, error: 'Parameter ?url= (tautan post/reel/profil IG atau @username) wajib diisi' });
+    }
+    if (!/^https?:\/\//i.test(target)) {
+      const cleanUser = target.replace(/^@+/, '').split('/')[0];
+      target = `https://www.instagram.com/${encodeURIComponent(cleanUser)}/`;
+    }
+
+    const resp = await axios.get(target, {
+      timeout: 15000,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+
+    const $ = cheerio.load(String(resp.data || ''));
+    const ogTitle = $('meta[property="og:title"]').attr('content') || $('title').text() || '';
+    const ogDesc = $('meta[property="og:description"]').attr('content') || $('meta[name="description"]').attr('content') || '';
+    const ogImage = $('meta[property="og:image"]').attr('content') || null;
+    const ogType = $('meta[property="og:type"]').attr('content') || 'website';
+
+    // Parse follower/following/post counts if present in description (e.g., "10M Followers, 500 Following, 1,200 Posts")
+    const statsMatch = ogDesc.match(/([\d.,KMB]+)\s+Followers,\s+([\d.,KMB]+)\s+Following,\s+([\d.,KMB]+)\s+Posts/i);
+
+    res.json({
+      status: true,
+      url: target,
+      type: ogType,
+      title: ogTitle.trim(),
+      description: ogDesc.trim(),
+      thumbnail: ogImage,
+      stats: statsMatch ? {
+        followers: statsMatch[1],
+        following: statsMatch[2],
+        posts: statsMatch[3]
+      } : null
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: 'Gagal membaca halaman Instagram publik: ' + err.message });
+  }
+});
+
+// ==========================================
+// 31. IMAGE COLOR PALETTE EXTRACTOR
+// ==========================================
+app.post('/api/tools/color-palette', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer', timeout: 15000 });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const k = Math.min(10, Math.max(3, Number(req.body.count) || 6));
+    const { data: pixels, info } = await sharp(imgBuffer)
+      .resize({ width: 160, height: 160, fit: 'inside' })
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const total = info.width * info.height;
+    const samples = [];
+    for (let i = 0; i < total; i++) {
+      samples.push([pixels[i * 3], pixels[i * 3 + 1], pixels[i * 3 + 2]]);
+    }
+
+    const actualK = Math.min(k, samples.length);
+    const centroids = [samples[0].slice()];
+    while (centroids.length < actualK) {
+      let bestIdx = 0, bestDist = -1;
+      for (let i = 0; i < samples.length; i++) {
+        const [r, g, b] = samples[i];
+        let minD = Infinity;
+        for (const [cr, cg, cb] of centroids) {
+          const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
+          if (d < minD) minD = d;
+        }
+        if (minD > bestDist) { bestDist = minD; bestIdx = i; }
+      }
+      if (bestDist <= 0) break;
+      centroids.push(samples[bestIdx].slice());
+    }
+
+    const kLen = centroids.length;
+    let counts = new Uint32Array(kLen);
+    for (let iter = 0; iter < 12; iter++) {
+      const sumR = new Float64Array(kLen), sumG = new Float64Array(kLen), sumB = new Float64Array(kLen);
+      counts = new Uint32Array(kLen);
+      for (let i = 0; i < samples.length; i++) {
+        const [r, g, b] = samples[i];
+        let bestC = 0, bestD = Infinity;
+        for (let c = 0; c < kLen; c++) {
+          const d = (r - centroids[c][0]) ** 2 + (g - centroids[c][1]) ** 2 + (b - centroids[c][2]) ** 2;
+          if (d < bestD) { bestD = d; bestC = c; }
+        }
+        sumR[bestC] += r; sumG[bestC] += g; sumB[bestC] += b; counts[bestC]++;
+      }
+      for (let c = 0; c < kLen; c++) {
+        if (counts[c] > 0) {
+          centroids[c] = [sumR[c] / counts[c], sumG[c] / counts[c], sumB[c] / counts[c]];
+        }
+      }
+    }
+
+    const palette = centroids.map((rgb, idx) => {
+      const r = Math.round(rgb[0]), g = Math.round(rgb[1]), b = Math.round(rgb[2]);
+      const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      return {
+        hex,
+        rgb: `rgb(${r}, ${g}, ${b})`,
+        percentage: Number(((counts[idx] / Math.max(1, samples.length)) * 100).toFixed(1)),
+        pixels: counts[idx]
+      };
+    }).filter(p => p.pixels > 0).sort((a, b) => b.pixels - a.pixels);
+
+    res.json({ status: true, count: palette.length, palette });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 32. TARGET-SIZE IMAGE COMPRESSOR (< KB)
+// ==========================================
+app.post('/api/tools/compress-target', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer', timeout: 15000 });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const targetKb = Math.min(5000, Math.max(15, Number(req.body.target_kb) || 200));
+    const targetBytes = targetKb * 1024;
+    const format = ['jpeg', 'webp'].includes((req.body.format || '').toLowerCase())
+      ? req.body.format.toLowerCase()
+      : 'jpeg';
+
+    const meta = await sharp(imgBuffer).metadata();
+    let width = meta.width || 1200;
+    let bestBuf = null;
+    let usedQuality = 85;
+
+    // Binary search quality first, then step down dimensions if still above targetBytes
+    for (let scalePass = 0; scalePass < 4; scalePass++) {
+      let low = 12, high = 92;
+      while (low <= high) {
+        const mid = Math.floor((low + high) / 2);
+        const pipeline = sharp(imgBuffer).resize({ width: Math.round(width), withoutEnlargement: true });
+        const candidate = format === 'webp'
+          ? await pipeline.webp({ quality: mid }).toBuffer()
+          : await pipeline.flatten({ background: '#ffffff' }).jpeg({ quality: mid, mozjpeg: true }).toBuffer();
+
+        if (candidate.length <= targetBytes) {
+          bestBuf = candidate;
+          usedQuality = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+      if (bestBuf) break;
+      width = Math.max(240, Math.round(width * 0.72));
+    }
+
+    if (!bestBuf) {
+      const pipeline = sharp(imgBuffer).resize({ width: 320, withoutEnlargement: true });
+      bestBuf = format === 'webp'
+        ? await pipeline.webp({ quality: 15 }).toBuffer()
+        : await pipeline.flatten({ background: '#ffffff' }).jpeg({ quality: 15 }).toBuffer();
+      usedQuality = 15;
+    }
+
+    const outMeta = await sharp(bestBuf).metadata();
+    const mime = format === 'webp' ? 'image/webp' : 'image/jpeg';
+    res.json({
+      status: true,
+      format,
+      quality: usedQuality,
+      original_bytes: imgBuffer.length,
+      compressed_bytes: bestBuf.length,
+      compressed_kb: Number((bestBuf.length / 1024).toFixed(2)),
+      target_kb: targetKb,
+      width: outMeta.width,
+      height: outMeta.height,
+      data_url: `data:${mime};base64,${bestBuf.toString('base64')}`
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 33. INSTAGRAM GRID 3x3 SPLITTER (ZIP)
+// ==========================================
+app.post('/api/tools/grid-splitter', upload.single('image'), async (req, res) => {
+  try {
+    let imgBuffer = req.file?.buffer;
+    if (!imgBuffer && req.body.image_url) {
+      const resp = await axios.get(req.body.image_url, { responseType: 'arraybuffer', timeout: 15000 });
+      imgBuffer = Buffer.from(resp.data);
+    }
+    if (!imgBuffer) {
+      return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
+    }
+
+    const rows = Math.min(4, Math.max(1, Number(req.body.rows) || 3));
+    const cols = 3;
+    const meta = await sharp(imgBuffer).metadata();
+    const srcW = meta.width || 1080;
+    const srcH = meta.height || 1080;
+
+    // Crop image cleanly to exact cols:rows aspect ratio before slicing
+    const tileSize = Math.min(1080, Math.floor(Math.min(srcW / cols, srcH / rows)));
+    const cropW = tileSize * cols;
+    const cropH = tileSize * rows;
+
+    const resizedBase = await sharp(imgBuffer)
+      .resize(cropW, cropH, { fit: 'cover', position: 'centre' })
+      .png()
+      .toBuffer();
+
+    const zip = new JSZip();
+    const tiles = [];
+    let index = 1;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tileBuf = await sharp(resizedBase)
+          .extract({ left: c * tileSize, top: r * tileSize, width: tileSize, height: tileSize })
+          .png()
+          .toBuffer();
+        const filename = `grid_${String(index).padStart(2, '0')}_r${r + 1}c${c + 1}.png`;
+        zip.file(filename, tileBuf);
+        tiles.push({
+          index,
+          filename,
+          data_url: `data:image/png;base64,${tileBuf.toString('base64')}`
+        });
+        index++;
+      }
+    }
+
+    const zipBase64 = await zip.generateAsync({ type: 'base64', compression: 'DEFLATE' });
+    res.json({
+      status: true,
+      grid: `${cols}x${rows}`,
+      tile_size: `${tileSize}x${tileSize}`,
+      total_tiles: tiles.length,
+      tiles,
+      zip_data_url: `data:application/zip;base64,${zipBase64}`
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 34. ANIME & SERIES FINDER (JIKAN / MAL)
+// ==========================================
+app.get('/api/tools/anime-search', async (req, res) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (!q) {
+      return res.status(400).json({ status: false, error: 'Parameter ?q= (judul anime) wajib diisi' });
+    }
+    const limit = Math.min(15, Math.max(1, Number(req.query.limit) || 8));
+    const resp = await axios.get('https://api.jikan.moe/v4/anime', {
+      params: { q, limit, sfw: true },
+      timeout: 15000
+    });
+
+    const results = (resp.data?.data || []).map(item => ({
+      mal_id: item.mal_id,
+      title: item.title,
+      title_english: item.title_english || item.title,
+      type: item.type,
+      episodes: item.episodes,
+      status: item.status,
+      score: item.score,
+      year: item.year || item.aired?.prop?.from?.year || null,
+      studios: (item.studios || []).map(s => s.name).join(', ') || '-',
+      genres: (item.genres || []).map(g => g.name).join(', ') || '-',
+      synopsis: item.synopsis || '',
+      thumbnail: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || null,
+      trailer_url: item.trailer?.url || null,
+      url: item.url
+    }));
+
+    res.json({ status: true, query: q, count: results.length, results });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
+// 35. ARTICLE / WEB CLEAN READER EXTRACTOR
+// ==========================================
+app.get('/api/tools/web-reader', async (req, res) => {
+  try {
+    const targetUrl = (req.query.url || '').trim();
+    if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+      return res.status(400).json({ status: false, error: 'Parameter ?url= (diawali http:// atau https://) wajib diisi' });
+    }
+
+    const resp = await axios.get(targetUrl, {
+      timeout: 15000,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+      }
+    });
+
+    const $ = cheerio.load(String(resp.data || ''));
+    $('script, style, nav, footer, header, aside, noscript, iframe, form').remove();
+
+    const title = ($('meta[property="og:title"]').attr('content') || $('h1').first().text() || $('title').text() || '').trim();
+    const author = ($('meta[name="author"]').attr('content') || $('[rel="author"]').first().text() || '').trim() || null;
+    const published = ($('meta[property="article:published_time"]').attr('content') || $('time').first().attr('datetime') || '').trim() || null;
+
+    const rootEl = $('article').length ? $('article').first() : ($('main').length ? $('main').first() : $('body'));
+    const blocks = [];
+    rootEl.find('h1, h2, h3, p, li, blockquote').each((_, el) => {
+      const tag = el.tagName.toLowerCase();
+      const txt = $(el).text().replace(/\s+/g, ' ').trim();
+      if (txt.length < 20 && !tag.startsWith('h')) return;
+      if (!txt) return;
+      if (tag === 'h1') blocks.push(`# ${txt}`);
+      else if (tag === 'h2') blocks.push(`## ${txt}`);
+      else if (tag === 'h3') blocks.push(`### ${txt}`);
+      else if (tag === 'li') blocks.push(`- ${txt}`);
+      else if (tag === 'blockquote') blocks.push(`> ${txt}`);
+      else blocks.push(txt);
+    });
+
+    const cleanText = blocks.join('\n\n').slice(0, 25000);
+    const wordCount = cleanText ? cleanText.split(/\s+/).length : 0;
+
+    res.json({
+      status: true,
+      url: targetUrl,
+      title,
+      author,
+      published,
+      word_count: wordCount,
+      reading_time_min: Math.max(1, Math.ceil(wordCount / 200)),
+      content: cleanText
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, error: err.message });
+  }
+});
+
+// ==========================================
 // SITEMAP.XML & ROBOTS.TXT FOR SEO & DEEP-LINKS
 // ==========================================
 const TOOL_SLUGS = [
   'pinterest-search', 'pinterest-download', 'youtube-search', 'youtube-download',
   'alightmotion-preset', 'image-to-svg', 'svg-to-am-xml', 'image-to-am-xml',
-  'tools-unshorten', 'tools-upscale', 'tiktok-download', 'tools-web-meta',
-  'tools-github-repo', 'tools-npm-info', 'tools-qrcode', 'tools-image-convert',
-  'tools-dns-lookup', 'tools-ip-info', 'tools-http-headers', 'tools-currency',
-  'tools-image-inspect', 'tools-whois', 'tools-pypi-info', 'tools-bmkg-gempa',
-  'tools-weather', 'tools-crypto', 'tools-crypto-hash', 'spotify-info'
+  'tools-unshorten', 'tools-upscale', 'tiktok-download', 'tiktok-profile',
+  'instagram-info', 'tools-web-meta', 'tools-web-reader', 'tools-github-repo',
+  'tools-npm-info', 'tools-qrcode', 'tools-image-convert', 'tools-color-palette',
+  'tools-compress-target', 'tools-grid-splitter', 'tools-dns-lookup', 'tools-ip-info',
+  'tools-http-headers', 'tools-currency', 'tools-image-inspect', 'tools-whois',
+  'tools-pypi-info', 'tools-bmkg-gempa', 'tools-weather', 'tools-anime-search',
+  'tools-crypto', 'tools-crypto-hash', 'spotify-info'
 ];
 
 app.get('/sitemap.xml', (req, res) => {

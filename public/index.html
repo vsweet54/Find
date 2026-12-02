@@ -1389,6 +1389,109 @@
         params: [
           { name: 'url', label: 'Tautan Spotify', type: 'url', required: true, placeholder: 'https://open.spotify.com/track/...' }
         ]
+      },
+      {
+        id: 'tiktok-profile',
+        name: 'TikTok Profile Stalker',
+        category: 'TikTok Tools',
+        method: 'GET',
+        endpoint: '/api/tiktok/profile',
+        description: 'Cek foto profil HD, bio, jumlah followers, following, likes, dan total video akun TikTok.',
+        params: [
+          { name: 'username', label: 'Username TikTok', type: 'text', required: true, placeholder: '@khaby.lame' }
+        ]
+      },
+      {
+        id: 'instagram-info',
+        name: 'Instagram Public Info',
+        category: 'Social Media Tools',
+        method: 'GET',
+        endpoint: '/api/instagram/info',
+        description: 'Ambil info profil publik, thumbnail, caption, dan statistik pengikut dari tautan atau username Instagram.',
+        params: [
+          { name: 'url', label: 'Tautan Post/Profil IG atau @Username', type: 'text', required: true, placeholder: 'https://www.instagram.com/instagram/ atau @instagram' }
+        ]
+      },
+      {
+        id: 'tools-color-palette',
+        name: 'Image Color Palette Extractor',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/color-palette',
+        description: 'Ekstrak warna dominan dari gambar lengkap dengan kode #HEX, RGB, dan persentase.',
+        params: [
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
+          { name: 'count', label: 'Jumlah Warna (3 - 10)', type: 'number', required: false, defaultValue: 6, min: 3, max: 10 }
+        ]
+      },
+      {
+        id: 'tools-compress-target',
+        name: 'Target-Size Image Compressor',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/compress-target',
+        description: 'Kompres ukuran gambar secara otomatis agar berada di bawah batas KB tertentu (misal < 200 KB).',
+        params: [
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
+          { name: 'target_kb', label: 'Target Maksimal (KB)', type: 'number', required: false, defaultValue: 200, min: 15, max: 5000 },
+          {
+            name: 'format',
+            label: 'Format Keluaran',
+            type: 'select',
+            required: false,
+            defaultValue: 'jpeg',
+            options: [
+              { value: 'jpeg', label: 'JPEG (Kompatibel Semua Form)' },
+              { value: 'webp', label: 'WebP (Lebih Tajam & Ringan)' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'tools-grid-splitter',
+        name: 'Instagram Grid 3x3 Splitter',
+        category: 'Web & Image Utilities',
+        method: 'POST',
+        endpoint: '/api/tools/grid-splitter',
+        description: 'Potong foto menjadi grid 3x1, 3x2, atau 3x3 berurutan untuk feed Instagram dan unduh paket ZIP.',
+        params: [
+          { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
+          {
+            name: 'rows',
+            label: 'Ukuran Grid Instagram',
+            type: 'select',
+            required: false,
+            defaultValue: '3',
+            options: [
+              { value: '3', label: '3 × 3 (9 Potongan)' },
+              { value: '2', label: '3 × 2 (6 Potongan)' },
+              { value: '1', label: '3 × 1 (3 Potongan Banner)' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'tools-anime-search',
+        name: 'Anime & Series Finder',
+        category: 'Public Data & Weather',
+        method: 'GET',
+        endpoint: '/api/tools/anime-search',
+        description: 'Cari judul anime, skor rating, jumlah episode, studio, sinopsis, dan tautan trailer.',
+        params: [
+          { name: 'q', label: 'Judul Anime', type: 'text', required: true, placeholder: 'Frieren' },
+          { name: 'limit', label: 'Jumlah Hasil (1 - 15)', type: 'number', required: false, defaultValue: 6, min: 1, max: 15 }
+        ]
+      },
+      {
+        id: 'tools-web-reader',
+        name: 'Article & Web Clean Reader',
+        category: 'Web & Developer Scrapers',
+        method: 'GET',
+        endpoint: '/api/tools/web-reader',
+        description: 'Ekstrak isi teks bersih artikel dari halaman web tanpa iklan atau menu navigasi.',
+        params: [
+          { name: 'url', label: 'Tautan Artikel / Halaman Web', type: 'url', required: true, placeholder: 'https://...' }
+        ]
       }
     ];
 
@@ -2293,6 +2396,149 @@
         }
         state.lastCopyText = data.hashes?.sha256 || data.base64?.encoded || '';
         container.innerHTML = `<table class="kv-table">${rows.join('')}</table>`;
+        return;
+      }
+
+      if (tool.id === 'tiktok-profile') {
+        const st = data.stats || {};
+        state.lastCopyText = `@${data.unique_id} (${data.nickname}) — Followers: ${st.followers ?? '-'}, Hearts: ${st.hearts ?? '-'}`;
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.avatar ? `<div class="preview-frame"><img src="${data.avatar}" alt="Avatar TikTok" style="max-height:220px; border-radius:12px;" /></div>` : ''}
+            <table class="kv-table">
+              <tr><th>Nama</th><td><strong>${escapeHtml(data.nickname || '-')}</strong> (@${escapeHtml(data.unique_id || '-')})</td></tr>
+              <tr><th>Bio</th><td>${escapeHtml(data.signature || '-')}</td></tr>
+              <tr><th>Followers</th><td><strong>${Number(st.followers || 0).toLocaleString('id-ID')}</strong></td></tr>
+              <tr><th>Following</th><td>${Number(st.following || 0).toLocaleString('id-ID')}</td></tr>
+              <tr><th>Total Likes</th><td>${Number(st.hearts || 0).toLocaleString('id-ID')}</td></tr>
+              <tr><th>Jumlah Video</th><td>${Number(st.videos || 0).toLocaleString('id-ID')}</td></tr>
+              <tr><th>Profil</th><td><a href="${data.profile_url}" target="_blank" rel="noopener">Buka Profil TikTok ↗</a></td></tr>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'instagram-info') {
+        const st = data.stats;
+        state.lastCopyText = `${data.title || ''} — ${data.description || ''}`;
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${data.thumbnail ? `<div class="preview-frame"><img src="${data.thumbnail}" alt="Pratinjau Instagram" /></div>` : ''}
+            <table class="kv-table">
+              <tr><th>Judul</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
+              <tr><th>Deskripsi</th><td>${escapeHtml(data.description || '-')}</td></tr>
+              ${st ? `<tr><th>Statistik</th><td>Followers: <strong>${escapeHtml(st.followers)}</strong> • Following: ${escapeHtml(st.following)} • Posts: ${escapeHtml(st.posts)}</td></tr>` : ''}
+              <tr><th>Tautan</th><td><a href="${data.url}" target="_blank" rel="noopener">Buka di Instagram ↗</a></td></tr>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-color-palette' && Array.isArray(data.palette)) {
+        state.lastCopyText = data.palette.map(c => `${c.hex} (${c.percentage}%)`).join(', ');
+        const swatches = data.palette.map(c => `
+          <div style="border:2px solid var(--ink); border-radius:8px; overflow:hidden; background:#fff; box-shadow:3px 3px 0 var(--ink);">
+            <div style="height:64px; background:${escapeHtml(c.hex)}; border-bottom:2px solid var(--ink);"></div>
+            <div style="padding:8px; font-size:12px;">
+              <div class="mono" style="font-weight:800;">${escapeHtml(c.hex)}</div>
+              <div style="color:var(--ink-muted);">${escapeHtml(c.rgb)}</div>
+              <div style="font-weight:700; margin-top:2px;">${c.percentage}%</div>
+            </div>
+          </div>
+        `).join('');
+        container.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px;">${swatches}</div>`;
+        return;
+      }
+
+      if (tool.id === 'tools-compress-target' && data.data_url) {
+        state.lastCopyText = `${data.compressed_kb} KB (${data.width}x${data.height} ${data.format.toUpperCase()})`;
+        downloadBtn.removeAttribute('target');
+        downloadBtn.href = data.data_url;
+        downloadBtn.download = `compressed_${Math.round(data.compressed_kb)}kb.${data.format === 'webp' ? 'webp' : 'jpg'}`;
+        downloadBtn.textContent = `Unduh Hasil (${data.compressed_kb} KB)`;
+        downloadBtn.classList.remove('hidden');
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <table class="kv-table">
+              <tr><th>Ukuran Awal</th><td>${(data.original_bytes / 1024).toFixed(2)} KB</td></tr>
+              <tr><th>Ukuran Hasil</th><td><strong>${data.compressed_kb} KB</strong> (Target ≤ ${data.target_kb} KB)</td></tr>
+              <tr><th>Dimensi & Kualitas</th><td>${data.width} × ${data.height} px • Quality ${data.quality}% (${data.format.toUpperCase()})</td></tr>
+            </table>
+            <div class="preview-frame"><img src="${data.data_url}" alt="Hasil Kompresi" /></div>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-grid-splitter' && Array.isArray(data.tiles)) {
+        state.lastCopyText = data.tiles.map(t => t.filename).join(', ');
+        if (data.zip_data_url) {
+          downloadBtn.removeAttribute('target');
+          downloadBtn.href = data.zip_data_url;
+          downloadBtn.download = `instagram_grid_${data.grid}.zip`;
+          downloadBtn.textContent = `Unduh Semua (${data.total_tiles} Foto .ZIP)`;
+          downloadBtn.classList.remove('hidden');
+        }
+        const gridHtml = data.tiles.map(t => `
+          <div style="border:2px solid var(--ink); border-radius:6px; overflow:hidden; background:#fff; text-align:center;">
+            <img src="${t.data_url}" alt="${escapeHtml(t.filename)}" style="width:100%; display:block;" />
+            <div style="padding:4px; font-size:11px; font-weight:700;">#${t.index}</div>
+          </div>
+        `).join('');
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <table class="kv-table">
+              <tr><th>Layout Grid</th><td><strong>${escapeHtml(data.grid)}</strong> (${data.total_tiles} potongan • ${escapeHtml(data.tile_size)} px)</td></tr>
+            </table>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; max-width:420px;">${gridHtml}</div>
+          </div>
+        `;
+        return;
+      }
+
+      if (tool.id === 'tools-anime-search' && Array.isArray(data.results)) {
+        state.lastCopyText = data.results.map(a => `${a.title} (Score: ${a.score ?? '-'})`).join('\n');
+        const cards = data.results.map(a => `
+          <div style="border:2px solid var(--ink); border-radius:8px; padding:10px; background:#fff; display:flex; gap:12px; align-items:flex-start;">
+            ${a.thumbnail ? `<img src="${a.thumbnail}" alt="${escapeHtml(a.title)}" style="width:74px; height:104px; object-fit:cover; border:2px solid var(--ink); border-radius:6px; flex-shrink:0;" />` : ''}
+            <div style="min-width:0; flex:1;">
+              <div style="font-weight:800; font-size:14px;">${escapeHtml(a.title)}</div>
+              <div style="font-size:12px; color:var(--ink-muted); margin:3px 0;">⭐ ${a.score ?? 'N/A'} • ${escapeHtml(a.type || '-')} (${a.episodes ?? '?'} eps) • ${escapeHtml(a.studios)}</div>
+              <div style="font-size:12px; margin-bottom:6px;">${escapeHtml((a.synopsis || '').slice(0, 160))}${a.synopsis && a.synopsis.length > 160 ? '...' : ''}</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="${a.url}" target="_blank" rel="noopener" class="btn btn-sm btn-yellow">Detail MAL ↗</a>
+                ${a.trailer_url ? `<a href="${a.trailer_url}" target="_blank" rel="noopener" class="btn btn-sm">Trailer ↗</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('');
+        container.innerHTML = `<div style="display:flex; flex-direction:column; gap:10px;">${cards || '<p>Tidak ada hasil ditemukan.</p>'}</div>`;
+        return;
+      }
+
+      if (tool.id === 'tools-web-reader') {
+        state.lastCopyText = data.content || '';
+        const txtBlob = new Blob([`# ${data.title || 'Artikel'}\n\n${data.content || ''}`], { type: 'text/markdown;charset=utf-8' });
+        const txtUrl = URL.createObjectURL(txtBlob);
+        state.lastObjectUrl = txtUrl;
+        downloadBtn.removeAttribute('target');
+        downloadBtn.href = txtUrl;
+        downloadBtn.download = 'artikel_bersih.md';
+        downloadBtn.textContent = 'Unduh Artikel (.MD)';
+        downloadBtn.classList.remove('hidden');
+
+        container.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <table class="kv-table">
+              <tr><th>Judul Artikel</th><td><strong>${escapeHtml(data.title || '-')}</strong></td></tr>
+              <tr><th>Estimasi Baca</th><td>${data.word_count || 0} kata (~${data.reading_time_min || 1} menit)</td></tr>
+            </table>
+            <div class="text-output-box" style="white-space:pre-wrap; font-family:inherit; line-height:1.6;">${escapeHtml(data.content || '')}</div>
+          </div>
+        `;
         return;
       }
 
