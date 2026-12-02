@@ -6,6 +6,7 @@ const cheerio = require('cheerio');
 const ytdl = require('@distube/ytdl-core');
 const yts = require('yt-search');
 const potrace = require('potrace');
+const { vectorize, ColorMode, Hierarchical, PathSimplifyMode } = require('@neplex/vectorizer');
 const sharp = require('sharp');
 const { svgPathProperties } = require('svg-path-properties');
 const { create } = require('xmlbuilder2');
@@ -324,21 +325,36 @@ app.post('/api/convert/image-to-svg', upload.single('image'), async (req, res) =
 // ==========================================
 function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', options = {}) {
   const skipFullBg = Boolean(options.skipFullBg);
+  const skipWhiteBg = Boolean(options.skipWhiteBg);
+  const maxLayers = Number(options.maxLayers) || 400;
+  const aspect = (options.aspect || 'original').toLowerCase();
+
   const $ = cheerio.load(svgString, { xmlMode: true });
   const svgEl = $('svg');
-  const viewBoxRaw = (svgEl.attr('viewBox') || '0 0 1080 1080').trim().split(/[\s,]+/).map(Number);
-  const vbX = Number.isFinite(viewBoxRaw[0]) ? viewBoxRaw[0] : 0;
-  const vbY = Number.isFinite(viewBoxRaw[1]) ? viewBoxRaw[1] : 0;
-  const vbW = Number.isFinite(viewBoxRaw[2]) && viewBoxRaw[2] > 0 ? viewBoxRaw[2] : 1080;
-  const vbH = Number.isFinite(viewBoxRaw[3]) && viewBoxRaw[3] > 0 ? viewBoxRaw[3] : 1080;
-
   const attrW = parseFloat(svgEl.attr('width'));
   const attrH = parseFloat(svgEl.attr('height'));
-  const width = Math.round(Number.isFinite(attrW) && attrW > 0 ? attrW : vbW);
-  const height = Math.round(Number.isFinite(attrH) && attrH > 0 ? attrH : vbH);
+  const rawVb = svgEl.attr('viewBox');
+  const viewBoxRaw = rawVb ? rawVb.trim().split(/[\s,]+/).map(Number) : [0, 0, attrW || 1080, attrH || 1080];
+  const vbX = Number.isFinite(viewBoxRaw[0]) ? viewBoxRaw[0] : 0;
+  const vbY = Number.isFinite(viewBoxRaw[1]) ? viewBoxRaw[1] : 0;
+  const vbW = Number.isFinite(viewBoxRaw[2]) && viewBoxRaw[2] > 0 ? viewBoxRaw[2] : (attrW || 1080);
+  const vbH = Number.isFinite(viewBoxRaw[3]) && viewBoxRaw[3] > 0 ? viewBoxRaw[3] : (attrH || 1080);
 
-  const scaleX = width / vbW;
-  const scaleY = height / vbH;
+  const srcW = Math.round(Number.isFinite(attrW) && attrW > 0 ? attrW : vbW);
+  const srcH = Math.round(Number.isFinite(attrH) && attrH > 0 ? attrH : vbH);
+
+  let width = srcW;
+  let height = srcH;
+  if (aspect === '1:1') { width = 1080; height = 1080; }
+  else if (aspect === '9:16') { width = 1080; height = 1920; }
+  else if (aspect === '16:9') { width = 1920; height = 1080; }
+
+  // Fit source artwork cleanly inside target canvas while preserving aspect ratio
+  const fitScale = aspect === 'original' ? 1 : Math.min((width * 0.9) / vbW, (height * 0.9) / vbH);
+  const scaleX = aspect === 'original' ? (width / vbW) : fitScale;
+  const scaleY = aspect === 'original' ? (height / vbH) : fitScale;
+  const offsetX = aspect === 'original' ? 0 : (width - vbW * scaleX) / 2;
+  const offsetY = aspect === 'original' ? 0 : (height - vbH * scaleY) / 2;
 
   function normalizeColor(rawColor, fallback = '#ffffffff') {
     if (!rawColor) return fallback;
@@ -429,8 +445,8 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
       const txPtX = x * elTransform.sx + elTransform.tx;
       const txPtY = y * elTransform.sy + elTransform.ty;
       return [
-        (txPtX - vbX) * scaleX,
-        (txPtY - vbY) * scaleY
+        (txPtX - vbX) * scaleX + offsetX,
+        (txPtY - vbY) * scaleY + offsetY
       ];
     };
 
@@ -667,16 +683,21 @@ function svgToAlightMotionXml(svgString, projectTitle = 'SVG_Vector_Import', opt
     if (!subpaths.length) return;
 
     subpaths.forEach((sub, subIdx) => {
+      if (layerId - 101 >= maxLayers) return;
       // Skip tiny noise specks (< 1.5px)
       if (sub.boxW < 1.5 && sub.boxH < 1.5) return;
+      const artW = vbW * scaleX;
+      const artH = vbH * scaleY;
       // Skip full-canvas background rectangle if requested
-      if (skipFullBg && sub.boxW > width * 0.88 && sub.boxH > height * 0.88) return;
+      if (skipFullBg && sub.boxW > artW * 0.92 && sub.boxH > artH * 0.92) return;
+      // Skip near-white outer backdrop shapes when skipWhiteBg is active
+      if (skipWhiteBg && /^#ff(f[8-9a-f]){3}$/i.test(fillHex) && sub.boxW > artW * 0.55 && sub.boxH > artH * 0.55) return;
 
       // Exact Alight Motion native vector schema (verified from am-code & Image-to-vektor.xml):
       // NO s= attribute on <shape>, with <path d="M ... C ... Z" /> child!
       const shape = root.ele('shape', {
         id: String(layerId++),
-        label: `Shape_${idx + 1}_${subIdx + 1}`,
+        label: `Shape_${layerId - 100}`,
         startTime: '0',
         endTime: '5000',
         fillType: fillHex === '#00000000' ? 'none' : 'color',
@@ -757,213 +778,52 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
       return res.status(400).json({ status: false, error: 'Upload field "image" atau kirim JSON {"image_url": "..."}' });
     }
 
-    const customColor = req.body.color && req.body.color.trim() ? req.body.color.trim() : null;
-    const kColors = Math.min(8, Math.max(2, Number(req.body.colors) || 5));
     const title = req.body.title || 'Image_To_AM_Preset';
-    const keepBackground = req.body.keep_bg === 'true' || req.body.keep_bg === true;
+    const aspect = (req.body.aspect || 'original').toLowerCase();
+    const detail = (req.body.detail || 'standard').toLowerCase();
+    const skipBg = req.body.skip_bg !== 'false' && req.body.skip_bg !== false;
 
-    // Resize large photos to max 640px on longest side for crisp, fast vector tracing
+    const detailProfiles = {
+      light: { maxDim: 480, filterSpeckle: 10, colorPrecision: 5, layerDifference: 28, maxLayers: 80 },
+      standard: { maxDim: 680, filterSpeckle: 5, colorPrecision: 6, layerDifference: 18, maxLayers: 160 },
+      ultra: { maxDim: 900, filterSpeckle: 2, colorPrecision: 7, layerDifference: 12, maxLayers: 350 }
+    };
+    const prof = detailProfiles[detail] || detailProfiles.standard;
+
     const meta = await sharp(imgBuffer).metadata();
-    const maxDim = 640;
-    const scaleDown = Math.max(meta.width || 1, meta.height || 1) > maxDim;
-    const baseImg = sharp(imgBuffer)
-      .resize(scaleDown ? { width: maxDim, height: maxDim, fit: 'inside' } : undefined)
-      .ensureAlpha();
+    const scaleDown = Math.max(meta.width || 1, meta.height || 1) > prof.maxDim;
+    const pngBuffer = await sharp(imgBuffer)
+      .resize(scaleDown ? { width: prof.maxDim, height: prof.maxDim, fit: 'inside' } : undefined)
+      .png()
+      .toBuffer();
 
-    const { data: rgbaPixels, info } = await baseImg.raw().toBuffer({ resolveWithObject: true });
-    const w = info.width;
-    const h = info.height;
-    const totalPixels = w * h;
-
-    const traceMask = (maskBuf, hexColor) => new Promise((resolve, reject) => {
-      sharp(maskBuf, { raw: { width: w, height: h, channels: 1 } })
-        .png()
-        .toBuffer()
-        .then(pngBuf => {
-          potrace.trace(pngBuf, { color: hexColor, threshold: 128, turdSize: 5, optTolerance: 0.35 }, (err, svg) => {
-            if (err) reject(err);
-            else resolve(svg);
-          });
-        })
-        .catch(reject);
+    const tracedSvg = await vectorize(pngBuffer, {
+      colorMode: ColorMode.Color,
+      hierarchical: Hierarchical.Stacked,
+      filterSpeckle: prof.filterSpeckle,
+      colorPrecision: prof.colorPrecision,
+      layerDifference: prof.layerDifference,
+      mode: PathSimplifyMode.Spline,
+      cornerThreshold: 55,
+      lengthThreshold: 3.5,
+      maxIterations: 12,
+      spliceThreshold: 45,
+      pathPrecision: 3
     });
 
-    const layerSvgs = [];
-
-    if (customColor) {
-      const thresh = req.body.threshold ? Number(req.body.threshold) : 128;
-      const mask = Buffer.alloc(totalPixels, 255);
-      for (let i = 0; i < totalPixels; i++) {
-        const idx = i * 4;
-        const a = rgbaPixels[idx + 3];
-        if (a < 64) continue;
-        const lum = 0.299 * rgbaPixels[idx] + 0.587 * rgbaPixels[idx + 1] + 0.114 * rgbaPixels[idx + 2];
-        if (lum < thresh) mask[i] = 0;
-      }
-      const svg = await traceMask(mask, customColor);
-      layerSvgs.push(svg);
-    } else {
-      // Collect opaque/semi-opaque RGB samples for K-Means clustering
-      const opaqueIndices = [];
-      for (let i = 0; i < totalPixels; i++) {
-        if (rgbaPixels[i * 4 + 3] >= 96) opaqueIndices.push(i);
-      }
-
-      if (opaqueIndices.length === 0) {
-        return res.status(400).json({ status: false, error: 'Gambar sepenuhnya transparan.' });
-      }
-
-      // Stride-sample up to ~12,000 pixels for fast deterministic K-Means++ initialization & convergence
-      const sampleStep = Math.max(1, Math.floor(opaqueIndices.length / 12000));
-      const samples = [];
-      for (let s = 0; s < opaqueIndices.length; s += sampleStep) {
-        const p = opaqueIndices[s] * 4;
-        samples.push([rgbaPixels[p], rgbaPixels[p + 1], rgbaPixels[p + 2]]);
-      }
-
-      const actualK = Math.min(kColors, samples.length);
-      // Deterministic farthest-first (K-Means++) centroid seeding so distinct vibrant colors are captured
-      const centroids = [samples[0].slice()];
-      while (centroids.length < actualK) {
-        let bestIdx = 0;
-        let bestDist = -1;
-        for (let s = 0; s < samples.length; s++) {
-          const [r, g, b] = samples[s];
-          let minD = Infinity;
-          for (const [cr, cg, cb] of centroids) {
-            const d = (r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2;
-            if (d < minD) minD = d;
-          }
-          if (minD > bestDist) {
-            bestDist = minD;
-            bestIdx = s;
-          }
-        }
-        if (bestDist <= 0) break;
-        centroids.push(samples[bestIdx].slice());
-      }
-
-      // Run 10 K-Means iterations on sampled pixels
-      const kCount = centroids.length;
-      for (let iter = 0; iter < 10; iter++) {
-        const sumR = new Float64Array(kCount);
-        const sumG = new Float64Array(kCount);
-        const sumB = new Float64Array(kCount);
-        const counts = new Uint32Array(kCount);
-
-        for (let s = 0; s < samples.length; s++) {
-          const [r, g, b] = samples[s];
-          let bestC = 0;
-          let bestD = Infinity;
-          for (let c = 0; c < kCount; c++) {
-            const d = (r - centroids[c][0]) ** 2 + (g - centroids[c][1]) ** 2 + (b - centroids[c][2]) ** 2;
-            if (d < bestD) {
-              bestD = d;
-              bestC = c;
-            }
-          }
-          sumR[bestC] += r;
-          sumG[bestC] += g;
-          sumB[bestC] += b;
-          counts[bestC]++;
-        }
-
-        for (let c = 0; c < kCount; c++) {
-          if (counts[c] > 0) {
-            centroids[c][0] = sumR[c] / counts[c];
-            centroids[c][1] = sumG[c] / counts[c];
-            centroids[c][2] = sumB[c] / counts[c];
-          }
-        }
-      }
-
-      // Assign every opaque pixel to its nearest RGB centroid and measure border contact to detect outer background
-      const labels = new Int16Array(totalPixels).fill(-1);
-      const clusterCounts = new Uint32Array(kCount);
-      const borderHits = new Uint32Array(kCount);
-      const trueSumR = new Float64Array(kCount);
-      const trueSumG = new Float64Array(kCount);
-      const trueSumB = new Float64Array(kCount);
-
-      for (let i = 0; i < opaqueIndices.length; i++) {
-        const pixIdx = opaqueIndices[i];
-        const p = pixIdx * 4;
-        const r = rgbaPixels[p], g = rgbaPixels[p + 1], b = rgbaPixels[p + 2];
-
-        let bestC = 0;
-        let bestD = Infinity;
-        for (let c = 0; c < kCount; c++) {
-          const d = (r - centroids[c][0]) ** 2 + (g - centroids[c][1]) ** 2 + (b - centroids[c][2]) ** 2;
-          if (d < bestD) {
-            bestD = d;
-            bestC = c;
-          }
-        }
-        labels[pixIdx] = bestC;
-        clusterCounts[bestC]++;
-        trueSumR[bestC] += r;
-        trueSumG[bestC] += g;
-        trueSumB[bestC] += b;
-
-        const x = pixIdx % w;
-        const y = (pixIdx - x) / w;
-        if (x <= 2 || x >= w - 3 || y <= 2 || y >= h - 3) {
-          borderHits[bestC]++;
-        }
-      }
-
-      const borderPerimeter = 2 * (w + h) * 3;
-      const clusters = [];
-      const minClusterPixels = Math.max(24, Math.floor(opaqueIndices.length * 0.008));
-      for (let c = 0; c < kCount; c++) {
-        if (clusterCounts[c] < minClusterPixels) continue;
-        const avgR = Math.round(trueSumR[c] / clusterCounts[c]);
-        const avgG = Math.round(trueSumG[c] / clusterCounts[c]);
-        const avgB = Math.round(trueSumB[c] / clusterCounts[c]);
-        const hex = '#' + [avgR, avgG, avgB].map(v => v.toString(16).padStart(2, '0')).join('');
-        const areaRatio = clusterCounts[c] / totalPixels;
-        const borderRatio = borderHits[c] / Math.max(1, borderPerimeter);
-        const isBackground = !keepBackground && (borderRatio > 0.32 && areaRatio > 0.30);
-        clusters.push({
-          c,
-          hex,
-          count: clusterCounts[c],
-          areaRatio,
-          borderRatio,
-          isBackground
-        });
-      }
-
-      const activeClusters = clusters.filter(cl => !cl.isBackground);
-      const finalClusters = activeClusters.length > 0 ? activeClusters : clusters;
-
-      // Sort largest area first (back-to-front stacking) so smaller foreground details sit cleanly on top
-      finalClusters.sort((a, b) => b.count - a.count);
-
-      for (const cl of finalClusters) {
-        const mask = Buffer.alloc(totalPixels, 255);
-        for (let i = 0; i < totalPixels; i++) {
-          if (labels[i] === cl.c) mask[i] = 0;
-        }
-        const svg = await traceMask(mask, cl.hex);
-        layerSvgs.push(svg);
-      }
-    }
-
-    const combinedPaths = layerSvgs.map(s => {
-      const $s = cheerio.load(s, { xmlMode: true });
-      return $s('svg').html() || '';
-    }).join('\n');
-
-    const compositeSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${combinedPaths}</svg>`;
-    const xml = svgToAlightMotionXml(compositeSvg, title, { skipFullBg: !keepBackground });
+    const xml = svgToAlightMotionXml(tracedSvg, title, {
+      skipFullBg: skipBg,
+      skipWhiteBg: skipBg,
+      aspect,
+      maxLayers: prof.maxLayers
+    });
 
     if (req.query.download === 'true') {
       res.setHeader('Content-Type', 'application/xml');
       res.setHeader('Content-Disposition', `attachment; filename="${title}.xml"`);
       return res.send(xml);
     }
-    res.json({ status: true, title, svg: compositeSvg, xml });
+    res.json({ status: true, title, svg: tracedSvg, xml });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }

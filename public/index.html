@@ -1060,11 +1060,46 @@
         category: 'Alight Motion & Vector',
         method: 'POST',
         endpoint: '/api/convert/image-to-am-xml',
-        description: 'Ubah gambar JPG/PNG menjadi layer vektor multi-warna XML untuk Alight Motion.',
+        description: 'Konversi foto JPG/PNG menjadi layer vektor multi-warna presisi tinggi (VTracer) siap impor ke Alight Motion.',
         params: [
           { name: 'image', altUrlName: 'image_url', label: 'Gambar (File atau URL)', type: 'file_or_url', accept: 'image/*', required: true, placeholder: 'https://...' },
           { name: 'title', label: 'Nama Proyek', type: 'text', required: false, defaultValue: 'Image_To_AM_Preset', placeholder: 'Nama proyek' },
-          { name: 'colors', label: 'Jumlah Lapisan Warna (2 - 8)', type: 'number', required: false, defaultValue: 5, min: 2, max: 8, hint: 'Semakin banyak lapisan warna, semakin mirip detail asli gambar.' }
+          {
+            name: 'aspect',
+            label: 'Rasio Kanvas Alight Motion',
+            type: 'select',
+            required: false,
+            defaultValue: 'original',
+            options: [
+              { value: 'original', label: 'Sesuai Ukuran Gambar Asli' },
+              { value: '1:1', label: '1:1 Square (1080 × 1080)' },
+              { value: '9:16', label: '9:16 Story / TikTok (1080 × 1920)' },
+              { value: '16:9', label: '16:9 Video / YouTube (1920 × 1080)' }
+            ]
+          },
+          {
+            name: 'detail',
+            label: 'Tingkat Detail Layer',
+            type: 'select',
+            required: false,
+            defaultValue: 'standard',
+            options: [
+              { value: 'ultra', label: 'Ultra Tajam (≤ 350 Layer — Logo & Teks Detail)' },
+              { value: 'standard', label: 'Standar (≤ 160 Layer — Seimbang & Cepat)' },
+              { value: 'light', label: 'Ringan (≤ 80 Layer — Hemat Memori HP)' }
+            ]
+          },
+          {
+            name: 'skip_bg',
+            label: 'Abaikan Background Putih / Transparan',
+            type: 'select',
+            required: false,
+            defaultValue: 'true',
+            options: [
+              { value: 'true', label: 'Ya — Hapus Kotak Background Putih Otomatis' },
+              { value: 'false', label: 'Tidak — Pertahankan Semua Layer Latar' }
+            ]
+          }
         ]
       },
       {
@@ -1963,8 +1998,15 @@
         downloadBtn.textContent = 'Unduh .XML (Alight Motion)';
         downloadBtn.classList.remove('hidden');
 
+        const shapeCount = (data.xml.match(/<shape\b/g) || []).length;
+        const sceneMatch = data.xml.match(/width="(\d+)"\s+height="(\d+)"/);
+        const dimLabel = sceneMatch ? `${sceneMatch[1]} × ${sceneMatch[2]} px` : '-';
         container.innerHTML = `
           <div style="display:flex; flex-direction:column; gap:12px;">
+            <table class="kv-table">
+              <tr><th>Jumlah Layer Vektor</th><td><strong>${shapeCount} Shape Layer</strong> (Shape_1 .. Shape_${shapeCount})</td></tr>
+              <tr><th>Ukuran Kanvas</th><td>${dimLabel}</td></tr>
+            </table>
             ${data.svg ? `<div class="preview-frame">${data.svg}</div>` : ''}
             <div class="text-output-box mono">${escapeHtml(data.xml)}</div>
           </div>
