@@ -784,18 +784,31 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
     const skipBg = req.body.skip_bg !== 'false' && req.body.skip_bg !== false;
 
     const detailProfiles = {
-      light: { maxDim: 480, filterSpeckle: 10, colorPrecision: 5, layerDifference: 28, maxLayers: 80 },
-      standard: { maxDim: 680, filterSpeckle: 5, colorPrecision: 6, layerDifference: 18, maxLayers: 160 },
-      ultra: { maxDim: 900, filterSpeckle: 2, colorPrecision: 7, layerDifference: 12, maxLayers: 350 }
+      light: { targetDim: 800, filterSpeckle: 12, colorPrecision: 5, layerDifference: 28, maxLayers: 90, minArea: 28 },
+      standard: { targetDim: 1100, filterSpeckle: 6, colorPrecision: 6, layerDifference: 18, maxLayers: 200, minArea: 14 },
+      ultra: { targetDim: 1400, filterSpeckle: 3, colorPrecision: 7, layerDifference: 12, maxLayers: 380, minArea: 6 }
     };
     const prof = detailProfiles[detail] || detailProfiles.standard;
 
     const meta = await sharp(imgBuffer).metadata();
-    const scaleDown = Math.max(meta.width || 1, meta.height || 1) > prof.maxDim;
-    const pngBuffer = await sharp(imgBuffer)
-      .resize(scaleDown ? { width: prof.maxDim, height: prof.maxDim, fit: 'inside' } : undefined)
-      .png()
-      .toBuffer();
+    const longestSide = Math.max(meta.width || 1, meta.height || 1);
+
+    // Upscale low-res/blurry inputs with Lanczos3 + Unsharp Mask so VTracer traces razor-sharp edges
+    let pipeline = sharp(imgBuffer).resize({
+      width: prof.targetDim,
+      height: prof.targetDim,
+      fit: 'inside',
+      kernel: sharp.kernel.lanczos3,
+      withoutEnlargement: false
+    });
+
+    if (longestSide < prof.targetDim) {
+      pipeline = pipeline.sharpen({ sigma: 1.4, m1: 1.2, m2: 2.5 });
+    } else {
+      pipeline = pipeline.sharpen({ sigma: 0.8, m1: 0.8, m2: 1.5 });
+    }
+
+    const pngBuffer = await pipeline.png().toBuffer();
 
     const tracedSvg = await vectorize(pngBuffer, {
       colorMode: ColorMode.Color,
@@ -804,14 +817,48 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
       colorPrecision: prof.colorPrecision,
       layerDifference: prof.layerDifference,
       mode: PathSimplifyMode.Spline,
-      cornerThreshold: 55,
-      lengthThreshold: 3.5,
-      maxIterations: 12,
-      spliceThreshold: 45,
+      cornerThreshold: 50,
+      lengthThreshold: 3.0,
+      maxIterations: 15,
+      spliceThreshold: 40,
       pathPrecision: 3
     });
 
-    const xml = svgToAlightMotionXml(tracedSvg, title, {
+    // Sort traced paths largest-to-smallest area BEFORE capping maxLayers so major shapes are never cut off
+    const $s = cheerio.load(tracedSvg, { xmlMode: true });
+    const svgRoot = $s('svg');
+    const w = parseFloat(svgRoot.attr('width')) || prof.targetDim;
+    const h = parseFloat(svgRoot.attr('height')) || prof.targetDim;
+
+    const scoredPaths = [];
+    svgRoot.find('path').each((_, el) => {
+      const d = $s(el).attr('d') || '';
+      const nums = d.match(/[-+]?(?:\d*\.\d+|\d+)/g);
+      if (!nums || nums.length < 6) return;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        const x = Number(nums[i]), y = Number(nums[i + 1]);
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      const bw = maxX - minX;
+      const bh = maxY - minY;
+      const area = bw * bh;
+      if (area < prof.minArea) return;
+      scoredPaths.push({ el, area });
+    });
+
+    scoredPaths.sort((a, b) => b.area - a.area);
+    const keptPaths = scoredPaths.slice(0, prof.maxLayers + 10);
+    svgRoot.empty();
+    for (const item of keptPaths) {
+      svgRoot.append(item.el);
+    }
+    const sortedSvg = $s.xml();
+
+    const xml = svgToAlightMotionXml(sortedSvg, title, {
       skipFullBg: skipBg,
       skipWhiteBg: skipBg,
       aspect,
@@ -823,7 +870,7 @@ app.post('/api/convert/image-to-am-xml', upload.single('image'), async (req, res
       res.setHeader('Content-Disposition', `attachment; filename="${title}.xml"`);
       return res.send(xml);
     }
-    res.json({ status: true, title, svg: tracedSvg, xml });
+    res.json({ status: true, title, svg: sortedSvg, xml });
   } catch (err) {
     res.status(500).json({ status: false, error: err.message });
   }
