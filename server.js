@@ -2222,6 +2222,12 @@ const TOOL_SLUGS = [
   'tools-crypto', 'tools-crypto-hash', 'spotify-info'
 ];
 
+app.get("/api/download-source.zip", (req, res) => {
+  const zipPath = fs.existsSync("/workspace/all-in-one-api.zip") ? "/workspace/all-in-one-api.zip" : path.join(__dirname, "all-in-one-api.zip");
+  if (!fs.existsSync(zipPath)) return res.status(404).json({ status: false, error: "Zip belum tersedia" });
+  res.download(zipPath, "all-in-one-api.zip");
+});
+
 app.get('/sitemap.xml', (req, res) => {
   const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
   const host = req.headers['x-forwarded-host'] || req.get('host') || 'localhost:3000';
